@@ -3,7 +3,7 @@
 import React from 'react';
 
 interface FooterProps {
-  onNavigate: (view: 'home' | 'path' | 'review' | 'history') => void;
+  onNavigate: (view: 'home' | 'path' | 'review' | 'history' | 'admin') => void;
 }
 
 export function Footer({ onNavigate }: FooterProps) {

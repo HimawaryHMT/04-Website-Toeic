@@ -106,6 +106,24 @@ export interface DeckProgress {
   lastStudiedAt: string;
 }
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  birthDate?: string | null;
+  role: 'user' | 'admin';
+  accountStatus: 'active' | 'disabled' | 'pending';
+  registrationCompleted?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  // Augmented stats for Admin Dashboard
+  totalXp?: number;
+  treeStage?: number;
+  streak?: number;
+  completedLessonsCount?: number;
+  attemptCount?: number;
+}
+
 export interface LearningState {
   totalXp: number;
   treeStage: number;

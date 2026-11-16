@@ -1,22 +1,35 @@
 -- ============================================================
--- HMT FLASH STUDY - SUPABASE DATABASE SCHEMA
+-- HMT FLASH STUDY - SUPABASE DATABASE SCHEMA WITH ADMIN ROLE
 -- Execute this script in your Supabase SQL Editor
 -- ============================================================
 
--- 1. Enable UUID Extension
+-- 1. Enable Extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 2. Create PROFILES Table
+-- 2. Create PROFILES Table with ROLE
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   email TEXT UNIQUE,
   display_name TEXT DEFAULT 'Người học',
   birth_date DATE,
+  role TEXT DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   account_status TEXT DEFAULT 'active' CHECK (account_status IN ('active', 'disabled', 'pending')),
   registration_completed BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Ensure column 'role' exists if migrating from older schema
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'role'
+  ) THEN
+    ALTER TABLE public.profiles ADD COLUMN role TEXT DEFAULT 'user' CHECK (role IN ('user', 'admin'));
+  END IF;
+END $$;
 
 -- 3. Create LEARNING_PROGRESS Table (Stores Tree XP, Streak, Completed Lessons & User Settings)
 CREATE TABLE IF NOT EXISTS public.learning_progress (
@@ -56,46 +69,138 @@ CREATE TABLE IF NOT EXISTS public.user_notebook (
   UNIQUE(user_id, word)
 );
 
--- 6. Row Level Security (RLS) Setup
+-- 6. Helper Function: Check Admin Permission (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 7. Row Level Security (RLS) Setup
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.learning_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attempt_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_notebook ENABLE ROW LEVEL SECURITY;
 
--- Profiles Policies
-CREATE POLICY "Users can read own profile"
+-- Drop existing policies if need to recreate cleanly
+DROP POLICY IF EXISTS "Users can read own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Admins can update all profiles" ON public.profiles;
+DROP POLICY IF EXISTS "profiles_select_policy" ON public.profiles;
+DROP POLICY IF EXISTS "profiles_update_policy" ON public.profiles;
+
+DROP POLICY IF EXISTS "Users can manage own learning progress" ON public.learning_progress;
+DROP POLICY IF EXISTS "Admins can view all learning progress" ON public.learning_progress;
+DROP POLICY IF EXISTS "learning_progress_all_policy" ON public.learning_progress;
+
+DROP POLICY IF EXISTS "Users can manage own attempt history" ON public.attempt_history;
+DROP POLICY IF EXISTS "Admins can view all attempt history" ON public.attempt_history;
+DROP POLICY IF EXISTS "attempt_history_all_policy" ON public.attempt_history;
+
+DROP POLICY IF EXISTS "Users can manage own notebook" ON public.user_notebook;
+DROP POLICY IF EXISTS "Admins can view all notebooks" ON public.user_notebook;
+DROP POLICY IF EXISTS "notebook_all_policy" ON public.user_notebook;
+
+-- Profiles Policies (Non-recursive check via auth.jwt())
+CREATE POLICY "profiles_select_policy"
   ON public.profiles FOR SELECT
-  USING (auth.uid() = id);
+  TO authenticated
+  USING (
+    auth.uid() = id
+    OR LOWER(auth.jwt()->>'email') = 'admin@gmail.com'
+  );
 
-CREATE POLICY "Users can update own profile"
+CREATE POLICY "profiles_update_policy"
   ON public.profiles FOR UPDATE
-  USING (auth.uid() = id);
+  TO authenticated
+  USING (
+    auth.uid() = id
+    OR LOWER(auth.jwt()->>'email') = 'admin@gmail.com'
+  );
 
--- Learning Progress Policies
-CREATE POLICY "Users can manage own learning progress"
-  ON public.learning_progress FOR ALL
-  USING (auth.uid() = user_id);
+CREATE POLICY "profiles_delete_policy"
+  ON public.profiles FOR DELETE
+  TO authenticated
+  USING (
+    LOWER(auth.jwt()->>'email') = 'admin@gmail.com'
+    AND id <> auth.uid()
+  );
 
--- Attempt History Policies
-CREATE POLICY "Users can manage own attempt history"
-  ON public.attempt_history FOR ALL
-  USING (auth.uid() = user_id);
-
--- User Notebook Policies
-CREATE POLICY "Users can manage own notebook"
-  ON public.user_notebook FOR ALL
-  USING (auth.uid() = user_id);
-
--- 7. Trigger to automatically create a profile record when a new user signs up in Supabase Auth
-CREATE OR REPLACE FUNCTION public.handle_new_user()
+-- Trigger: Prevent self privilege escalation (role, account_status)
+CREATE OR REPLACE FUNCTION public.prevent_self_privilege_escalation()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.profiles (id, email, display_name)
+  IF LOWER(COALESCE(auth.jwt()->>'email', '')) <> 'admin@gmail.com' THEN
+    NEW.role := OLD.role;
+    NEW.account_status := OLD.account_status;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS tr_prevent_self_privilege_escalation ON public.profiles;
+CREATE TRIGGER tr_prevent_self_privilege_escalation
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_self_privilege_escalation();
+
+-- Learning Progress Policies (Block disabled accounts)
+CREATE POLICY "learning_progress_all_policy"
+  ON public.learning_progress FOR ALL
+  TO authenticated
+  USING (
+    (auth.uid() = user_id AND EXISTS (
+      SELECT 1 FROM public.profiles WHERE id = auth.uid() AND account_status = 'active'
+    ))
+    OR LOWER(auth.jwt()->>'email') = 'admin@gmail.com'
+  );
+
+-- Attempt History Policies (Block disabled accounts)
+CREATE POLICY "attempt_history_all_policy"
+  ON public.attempt_history FOR ALL
+  TO authenticated
+  USING (
+    (auth.uid() = user_id AND EXISTS (
+      SELECT 1 FROM public.profiles WHERE id = auth.uid() AND account_status = 'active'
+    ))
+    OR LOWER(auth.jwt()->>'email') = 'admin@gmail.com'
+  );
+
+-- User Notebook Policies (Block disabled accounts)
+CREATE POLICY "notebook_all_policy"
+  ON public.user_notebook FOR ALL
+  TO authenticated
+  USING (
+    (auth.uid() = user_id AND EXISTS (
+      SELECT 1 FROM public.profiles WHERE id = auth.uid() AND account_status = 'active'
+    ))
+    OR LOWER(auth.jwt()->>'email') = 'admin@gmail.com'
+  );
+
+-- 8. Trigger to automatically create a profile record when a new user signs up in Supabase Auth
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+DECLARE
+  assigned_role TEXT := 'user';
+BEGIN
+  IF LOWER(new.email) = 'admin@gmail.com' THEN
+    assigned_role := 'admin';
+  END IF;
+
+  INSERT INTO public.profiles (id, email, display_name, role)
   VALUES (
     new.id,
     new.email,
-    COALESCE(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1))
-  );
+    COALESCE(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)),
+    assigned_role
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET email = EXCLUDED.email,
+      role = CASE WHEN LOWER(EXCLUDED.email) = 'admin@gmail.com' THEN 'admin' ELSE public.profiles.role END;
 
   INSERT INTO public.learning_progress (user_id, state)
   VALUES (
@@ -111,7 +216,8 @@ BEGIN
       'dailyLevels', 0,
       'dailyCorrect', 0
     )
-  );
+  )
+  ON CONFLICT (user_id) DO NOTHING;
 
   RETURN new;
 END;
@@ -122,7 +228,7 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 8. RPC Functions for complete registration
+-- 9. RPC Functions for complete registration
 CREATE OR REPLACE FUNCTION public.complete_registration(
   learner_display_name TEXT,
   learner_birth_date DATE DEFAULT NULL
@@ -146,3 +252,101 @@ BEGIN
   RETURN json_build_object('success', TRUE);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 10. RPC Function: Admin Delete User (Deletes from auth.users, cascading to all tables)
+CREATE OR REPLACE FUNCTION public.admin_delete_user(target_user_id UUID)
+RETURNS JSON AS $$
+BEGIN
+  IF LOWER(COALESCE(auth.jwt()->>'email', '')) <> 'admin@gmail.com' THEN
+    RAISE EXCEPTION 'Chỉ quản trị viên mới có quyền thực hiện thao tác này';
+  END IF;
+
+  IF target_user_id = auth.uid() THEN
+    RAISE EXCEPTION 'Không thể xóa tài khoản của chính mình';
+  END IF;
+
+  DELETE FROM auth.users WHERE id = target_user_id;
+
+  RETURN json_build_object('success', TRUE);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 11. Seed Default Admin Account: admin@gmail.com / 12345678a
+DO $$
+DECLARE
+  v_admin_id UUID;
+BEGIN
+  SELECT id INTO v_admin_id FROM auth.users WHERE email = 'admin@gmail.com';
+
+  IF v_admin_id IS NULL THEN
+    v_admin_id := gen_random_uuid();
+    INSERT INTO auth.users (
+      id,
+      instance_id,
+      email,
+      encrypted_password,
+      email_confirmed_at,
+      raw_app_meta_data,
+      raw_user_meta_data,
+      created_at,
+      updated_at,
+      role,
+      aud,
+      confirmation_token
+    ) VALUES (
+      v_admin_id,
+      '00000000-0000-0000-0000-000000000000',
+      'admin@gmail.com',
+      crypt('12345678a', gen_salt('bf')),
+      NOW(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"HMT Super Admin"}'::jsonb,
+      NOW(),
+      NOW(),
+      'authenticated',
+      'authenticated',
+      ''
+    );
+  ELSE
+    -- If already exists, update password and metadata
+    UPDATE auth.users
+    SET encrypted_password = crypt('12345678a', gen_salt('bf')),
+        email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
+        raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || '{"display_name":"HMT Super Admin"}'::jsonb,
+        updated_at = NOW()
+    WHERE id = v_admin_id;
+  END IF;
+
+  -- Ensure profile exists with role admin
+  INSERT INTO public.profiles (id, email, display_name, role, account_status)
+  VALUES (
+    v_admin_id,
+    'admin@gmail.com',
+    'HMT Super Admin',
+    'admin',
+    'active'
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET role = 'admin',
+      account_status = 'active',
+      display_name = 'HMT Super Admin',
+      updated_at = NOW();
+
+  -- Ensure learning_progress exists
+  INSERT INTO public.learning_progress (user_id, state)
+  VALUES (
+    v_admin_id,
+    jsonb_build_object(
+      'totalXp', 25000,
+      'streak', 14,
+      'treeStage', 6,
+      'completedLessons', '{}'::jsonb,
+      'lastActiveDate', to_char(NOW(), 'YYYY-MM-DD'),
+      'dailyDate', to_char(NOW(), 'YYYY-MM-DD'),
+      'dailyXp', 500,
+      'dailyLevels', 5,
+      'dailyCorrect', 50
+    )
+  )
+  ON CONFLICT (user_id) DO NOTHING;
+END $$;

@@ -50,7 +50,12 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
     try {
       if (tab === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes('invalid login credentials')) {
+            throw new Error('Email hoặc mật khẩu không chính xác! Vui lòng kiểm tra lại.');
+          }
+          throw error;
+        }
         setSuccessMsg('Đăng nhập thành công! Đang chuyển hướng...');
         await refreshUser();
         setTimeout(onClose, 600);

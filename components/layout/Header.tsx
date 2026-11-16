@@ -3,15 +3,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLearning } from '@/lib/store';
 import { AuthModal } from '@/components/auth/AuthModal';
-import { Sun, Moon, Laptop, LogOut, Flame, ChevronDown, RotateCcw } from 'lucide-react';
+import { Sun, Moon, Laptop, LogOut, Flame, ChevronDown, RotateCcw, Shield } from 'lucide-react';
 
 interface HeaderProps {
-  currentView: 'home' | 'path' | 'review' | 'history';
-  onNavigate: (view: 'home' | 'path' | 'review' | 'history') => void;
+  currentView: 'home' | 'path' | 'review' | 'history' | 'admin';
+  onNavigate: (view: 'home' | 'path' | 'review' | 'history' | 'admin') => void;
 }
 
 export function Header({ currentView, onNavigate }: HeaderProps) {
-  const { state, user, updatePreferences, signOut, resetAccountProgress } = useLearning();
+  const { state, user, userProfile, isAdmin, updatePreferences, signOut, resetAccountProgress } = useLearning();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<'login' | 'register'>('login');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -105,6 +105,19 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
               >
                 {language === 'vi' ? 'Lịch sử' : 'History'}
               </button>
+              {isAdmin && (
+                <button
+                  onClick={() => onNavigate('admin')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    currentView === 'admin'
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 font-bold border border-amber-300 dark:border-amber-700 shadow-sm'
+                      : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Admin</span>
+                </button>
+              )}
             </nav>
           </div>
 
@@ -186,16 +199,26 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
               </button>
             ) : (
               <div className="relative" ref={menuRef}>
+                {/* User Info Trigger Button */}
                 <button
                   onClick={() => setAccountMenuOpen(!accountMenuOpen)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:border-emerald-500 transition-all text-xs font-semibold cursor-pointer"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all text-xs font-semibold cursor-pointer ${
+                    isAdmin
+                      ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/60 dark:bg-amber-950/40 hover:border-amber-500'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:border-emerald-500'
+                  }`}
                 >
-                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px]">
+                  <div className={`w-5 h-5 rounded-full text-white flex items-center justify-center font-bold text-[11px] ${
+                    isAdmin ? 'bg-amber-600' : 'bg-emerald-600'
+                  }`}>
                     {(user.email?.[0] || 'U').toUpperCase()}
                   </div>
                   <span className="max-w-[100px] truncate text-slate-700 dark:text-slate-200">
-                    {user.user_metadata?.display_name || user.email?.split('@')[0]}
+                    {userProfile?.displayName || user.user_metadata?.display_name || user.email?.split('@')[0]}
                   </span>
+                  {isAdmin && (
+                    <Shield className="w-3 h-3 text-amber-500 flex-shrink-0" />
+                  )}
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                 </button>
 
@@ -203,13 +226,22 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                 {accountMenuOpen && (
                   <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-4 text-xs z-50 animate-fade-in">
                     <div className="flex items-center gap-3 mb-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                      <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">
+                      <div className={`w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-sm ${
+                        isAdmin ? 'bg-amber-600' : 'bg-emerald-600'
+                      }`}>
                         {(user.email?.[0] || 'U').toUpperCase()}
                       </div>
                       <div className="overflow-hidden">
-                        <p className="font-bold text-slate-900 dark:text-white text-sm truncate">
-                          {user.user_metadata?.display_name || 'Người học'}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                            {userProfile?.displayName || user.user_metadata?.display_name || 'Người học'}
+                          </p>
+                          {isAdmin && (
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                              ADMIN
+                            </span>
+                          )}
+                        </div>
                         <p className="text-slate-400 text-[11px] truncate">{user.email}</p>
                       </div>
                     </div>
@@ -224,6 +256,20 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                         <span className="font-bold text-amber-500">{state.streak} ngày</span>
                       </div>
                     </div>
+
+                    {/* Admin Dashboard Quick Access in Dropdown */}
+                    {isAdmin && (
+                      <button
+                        onClick={() => {
+                          onNavigate('admin');
+                          setAccountMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-center gap-2 py-2 mb-2 bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-700 dark:text-amber-300 hover:from-amber-500/20 hover:to-orange-500/20 border border-amber-300/60 dark:border-amber-700/60 rounded-xl font-bold transition-all cursor-pointer text-xs shadow-xs"
+                      >
+                        <Shield className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Bảng Quản Trị Admin</span>
+                      </button>
+                    )}
 
                     <button
                       onClick={() => {
@@ -282,6 +328,15 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
           >
             Lịch sử
           </button>
+          {isAdmin && (
+            <button
+              onClick={() => onNavigate('admin')}
+              className={`px-3 py-1 rounded-lg flex items-center gap-1 ${currentView === 'admin' ? 'text-amber-600 font-bold' : 'text-amber-500'}`}
+            >
+              <Shield className="w-3 h-3" />
+              <span>Admin</span>
+            </button>
+          )}
         </div>
       </header>
 
