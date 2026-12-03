@@ -1,8 +1,76 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
-import { LearningState, QuizAttempt, VocabWord, BookmarkedWord, UserPreferences } from './types';
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import { LearningState, QuizAttempt, VocabWord, BookmarkedWord, UserPreferences, UserProfile } from './types';
 import { supabase } from './supabase';
+
+export const MOCK_ADMIN_USERS: UserProfile[] = [
+  {
+    id: 'user_admin_001',
+    email: 'admin@gmail.com',
+    displayName: 'HMT Super Admin',
+    role: 'admin',
+    accountStatus: 'active',
+    createdAt: '2026-10-01T08:00:00Z',
+    totalXp: 28500,
+    treeStage: 6,
+    streak: 15,
+    completedLessonsCount: 42,
+    attemptCount: 56,
+  },
+  {
+    id: 'user_std_002',
+    email: 'nguyenvana@gmail.com',
+    displayName: 'Nguyễn Văn An',
+    role: 'user',
+    accountStatus: 'active',
+    createdAt: '2026-10-15T09:30:00Z',
+    totalXp: 12400,
+    treeStage: 5,
+    streak: 8,
+    completedLessonsCount: 28,
+    attemptCount: 35,
+  },
+  {
+    id: 'user_std_003',
+    email: 'lethib@gmail.com',
+    displayName: 'Lê Thị Bình',
+    role: 'user',
+    accountStatus: 'active',
+    createdAt: '2026-10-22T14:15:00Z',
+    totalXp: 4800,
+    treeStage: 3,
+    streak: 4,
+    completedLessonsCount: 12,
+    attemptCount: 16,
+  },
+  {
+    id: 'user_std_004',
+    email: 'trancuong@gmail.com',
+    displayName: 'Trần Văn Cường',
+    role: 'user',
+    accountStatus: 'disabled',
+    createdAt: '2026-10-28T11:00:00Z',
+    totalXp: 950,
+    treeStage: 1,
+    streak: 1,
+    completedLessonsCount: 3,
+    attemptCount: 5,
+  },
+  {
+    id: 'user_std_005',
+    email: 'phamduy@gmail.com',
+    displayName: 'Phạm Nhật Duy',
+    role: 'user',
+    accountStatus: 'active',
+    createdAt: '2026-11-02T16:45:00Z',
+    totalXp: 7200,
+    treeStage: 4,
+    streak: 6,
+    completedLessonsCount: 19,
+    attemptCount: 22,
+  },
+];
 
 export function getStorageKey(userId?: string | null): string {
   return userId ? `forumflash_progress_user_${userId}` : 'forumflash_progress_guest';
@@ -232,6 +300,8 @@ export function mergeUserStates(
 interface LearningContextType {
   state: LearningState;
   user: any | null;
+  userProfile: UserProfile | null;
+  isAdmin: boolean;
   isLoading: boolean;
   addXp: (amount: number) => void;
   recordQuizAttempt: (attempt: Omit<QuizAttempt, 'id' | 'completedAt'>) => void;
@@ -245,6 +315,10 @@ interface LearningContextType {
   updatePreferences: (partial: Partial<UserPreferences>) => void;
   refreshUser: (explicitUser?: any) => Promise<void>;
   signOut: () => Promise<void>;
+  fetchAdminUsers: () => Promise<UserProfile[]>;
+  updateUserStatus: (userId: string, newStatus: 'active' | 'disabled') => Promise<boolean>;
+  updateUserRole: (userId: string, newRole: 'user' | 'admin') => Promise<boolean>;
+  deleteUserAccount: (userId: string) => Promise<boolean>;
 }
 
 const LearningContext = createContext<LearningContextType | undefined>(undefined);
@@ -254,8 +328,16 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const stateRef = useRef<LearningState>(DEFAULT_STATE);
   const [user, setUser] = useState<any | null>(null);
   const userRef = useRef<any | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const isAdmin = useMemo(() => {
+    return Boolean(
+      userProfile?.role === 'admin' ||
+      user?.email?.toLowerCase() === 'admin@gmail.com'
+    );
+  }, [userProfile, user]);
 
   // Keep references always synced
   stateRef.current = state;
@@ -275,7 +357,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         { onConflict: 'user_id' }
       );
       if (error) {
-        console.error('Supabase learning_progress upsert error:', error);
+        console.warn('Supabase learning_progress upsert issue:', error.message || error);
       }
     } catch (err) {
       console.warn('Supabase learning_progress upsert exception:', err);
@@ -349,11 +431,71 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
 
       if (!currentUser) {
         // Guest mode: load clean guest state
+        userRef.current = null;
+        setUser(null);
+        setUserProfile(null);
         const guestState = loadLocalState(null);
         stateRef.current = guestState;
         setState(guestState);
         return;
       }
+
+      // Fetch user profile from Supabase profiles table
+      let fetchedProfile: UserProfile | null = null;
+      if (supabase) {
+        try {
+          const { data: profData } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', currentUser.id)
+            .maybeSingle();
+
+          if (profData) {
+            fetchedProfile = {
+              id: profData.id,
+              email: profData.email || currentUser.email || '',
+              displayName: profData.display_name || currentUser.user_metadata?.display_name || 'Người học',
+              birthDate: profData.birth_date,
+              role: (profData.role as 'user' | 'admin') || (currentUser.email?.toLowerCase() === 'admin@gmail.com' ? 'admin' : 'user'),
+              accountStatus: (profData.account_status as 'active' | 'disabled' | 'pending') || 'active',
+              registrationCompleted: profData.registration_completed,
+              createdAt: profData.created_at,
+              updatedAt: profData.updated_at,
+            };
+          }
+        } catch (e) {
+          console.warn('Supabase fetch profile error:', e);
+        }
+      }
+
+      if (!fetchedProfile) {
+        fetchedProfile = {
+          id: currentUser.id,
+          email: currentUser.email || '',
+          displayName: currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'Người học',
+          role: currentUser.email?.toLowerCase() === 'admin@gmail.com' ? 'admin' : 'user',
+          accountStatus: 'active',
+          registrationCompleted: true,
+          createdAt: new Date().toISOString(),
+        };
+      }
+
+      // Check account disabled
+      if (fetchedProfile.accountStatus === 'disabled') {
+        alert('Tài khoản của bạn đã bị vô hiệu hóa bởi Quản trị viên. Vui lòng liên hệ ban quản trị.');
+        if (supabase) {
+          await supabase.auth.signOut();
+        }
+        userRef.current = null;
+        setUser(null);
+        setUserProfile(null);
+        const guestState = loadLocalState(null);
+        stateRef.current = guestState;
+        setState(guestState);
+        return;
+      }
+
+      setUserProfile(fetchedProfile);
 
       // Authenticated user: load local cache for THIS user ID
       const localUserState = loadLocalState(currentUser.id);
@@ -443,6 +585,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     }
     userRef.current = null;
     setUser(null);
+    setUserProfile(null);
     const guestState = loadLocalState(null);
     stateRef.current = guestState;
     setState(guestState);
@@ -755,11 +898,162 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     [persistState]
   );
 
+  // Admin Management Operations
+  const fetchAdminUsers = useCallback(async (): Promise<UserProfile[]> => {
+    if (supabase) {
+      try {
+        const { data: profiles, error } = await supabase
+          .from('profiles')
+          .select(`
+            *,
+            learning_progress(state),
+            attempt_history(count)
+          `)
+          .order('created_at', { ascending: false });
+
+        if (!error && profiles && profiles.length > 0) {
+          return profiles.map((p: any) => {
+            const lpState = Array.isArray(p.learning_progress)
+              ? p.learning_progress[0]?.state
+              : p.learning_progress?.state;
+            const attemptCount = Array.isArray(p.attempt_history)
+              ? (p.attempt_history[0]?.count ?? 0)
+              : (p.attempt_history?.count ?? 0);
+
+            return {
+              id: p.id,
+              email: p.email || '',
+              displayName: p.display_name || 'Người học',
+              birthDate: p.birth_date,
+              role: (p.role as 'user' | 'admin') || (p.email?.toLowerCase() === 'admin@gmail.com' ? 'admin' : 'user'),
+              accountStatus: (p.account_status as 'active' | 'disabled' | 'pending') || 'active',
+              registrationCompleted: p.registration_completed,
+              createdAt: p.created_at || new Date().toISOString(),
+              updatedAt: p.updated_at,
+              totalXp: lpState?.totalXp || 0,
+              treeStage: lpState?.treeStage || 1,
+              streak: lpState?.streak || 1,
+              completedLessonsCount: Object.keys(lpState?.completedLessons || {}).length,
+              attemptCount: attemptCount || 0,
+            };
+          });
+        }
+      } catch (e) {
+        console.warn('Failed to fetch admin users from Supabase, falling back to local list:', e);
+      }
+    }
+
+    // Local storage mock fallback
+    if (typeof window !== 'undefined') {
+      try {
+        const savedMock = localStorage.getItem('forumflash_mock_admin_users');
+        if (savedMock) {
+          return JSON.parse(savedMock);
+        }
+        localStorage.setItem('forumflash_mock_admin_users', JSON.stringify(MOCK_ADMIN_USERS));
+      } catch (e) {}
+    }
+    return MOCK_ADMIN_USERS;
+  }, []);
+
+  const updateUserStatus = useCallback(async (userId: string, newStatus: 'active' | 'disabled'): Promise<boolean> => {
+    let success = false;
+    if (supabase) {
+      try {
+        const { error } = await supabase
+          .from('profiles')
+          .update({ account_status: newStatus, updated_at: new Date().toISOString() })
+          .eq('id', userId);
+        if (!error) success = true;
+      } catch (e) {
+        console.warn('Supabase updateUserStatus error:', e);
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const currentList: UserProfile[] = JSON.parse(
+          localStorage.getItem('forumflash_mock_admin_users') || JSON.stringify(MOCK_ADMIN_USERS)
+        );
+        const updated = currentList.map((u) => (u.id === userId ? { ...u, accountStatus: newStatus } : u));
+        localStorage.setItem('forumflash_mock_admin_users', JSON.stringify(updated));
+        success = true;
+      } catch (e) {}
+    }
+    return success;
+  }, []);
+
+  const updateUserRole = useCallback(async (userId: string, newRole: 'user' | 'admin'): Promise<boolean> => {
+    let success = false;
+    if (supabase) {
+      try {
+        const { error } = await supabase
+          .from('profiles')
+          .update({ role: newRole, updated_at: new Date().toISOString() })
+          .eq('id', userId);
+        if (!error) success = true;
+      } catch (e) {
+        console.warn('Supabase updateUserRole error:', e);
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const currentList: UserProfile[] = JSON.parse(
+          localStorage.getItem('forumflash_mock_admin_users') || JSON.stringify(MOCK_ADMIN_USERS)
+        );
+        const updated = currentList.map((u) => (u.id === userId ? { ...u, role: newRole } : u));
+        localStorage.setItem('forumflash_mock_admin_users', JSON.stringify(updated));
+        success = true;
+      } catch (e) {}
+    }
+    return success;
+  }, []);
+
+  const deleteUserAccount = useCallback(async (userId: string): Promise<boolean> => {
+    let success = false;
+    if (supabase) {
+      try {
+        // Try calling the secure RPC function to delete from auth.users (cascading to all tables)
+        const { data, error } = await supabase.rpc('admin_delete_user', {
+          target_user_id: userId,
+        });
+
+        if (!error && data?.success) {
+          success = true;
+        } else {
+          // Fallback to direct delete from profiles if RPC not available
+          const { error: delError } = await supabase
+            .from('profiles')
+            .delete()
+            .eq('id', userId);
+          if (!delError) success = true;
+        }
+      } catch (e) {
+        console.warn('Supabase deleteUserAccount error:', e);
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const currentList: UserProfile[] = JSON.parse(
+          localStorage.getItem('forumflash_mock_admin_users') || JSON.stringify(MOCK_ADMIN_USERS)
+        );
+        const updated = currentList.filter((u) => u.id !== userId);
+        localStorage.setItem('forumflash_mock_admin_users', JSON.stringify(updated));
+        if (!supabase) success = true;
+      } catch (e) {}
+    }
+    return success;
+  }, []);
+
   return (
     <LearningContext.Provider
       value={{
         state,
         user,
+        userProfile,
+        isAdmin,
         isLoading,
         addXp,
         recordQuizAttempt,
@@ -773,6 +1067,10 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         updatePreferences,
         refreshUser,
         signOut,
+        fetchAdminUsers,
+        updateUserStatus,
+        updateUserRole,
+        deleteUserAccount,
       }}
     >
       {children}

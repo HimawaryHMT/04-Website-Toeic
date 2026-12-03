@@ -41,6 +41,16 @@
 - **Song ngữ 1 chạm**: **Tiếng Việt (VI) ↔ Tiếng Anh (EN)**.
 - **Hệ thống lưu trữ Hybrid**: Khách học thử lưu tại `localStorage`, người dùng đăng nhập tự động đồng bộ dữ liệu 2 chiều với Supabase.
 
+### 6. 🛡️ Phân Quyền Vai Trò & Bảng Quản Trị Hệ Thống (Admin Dashboard)
+- **Tài khoản Quản trị viên mặc định**:
+  - Email: `admin@gmail.com`
+  - Mật khẩu: `12345678a`
+- **Dashboard Quản trị viên (`/admin`)**:
+  - **Giám sát chỉ số**: Tổng người dùng, tài khoản hoạt động, tài khoản bị đình chỉ, tổng XP toàn hệ thống và tổng lượt nộp bài test.
+  - **Quản lý tài khoản**: Khóa / Mở khóa tài khoản (`active` ↔ `disabled`), phân quyền (`user` ↔ `admin`), xóa tài khoản.
+  - **Giám sát học tập**: Xem chi tiết giai đoạn Cây Tri Thức, điểm XP, bài học hoàn thành của từng học viên.
+  - **Bảo mật RLS & Route Guard**: Tự động chặn truy cập trái phép nếu không phải Quản trị viên.
+
 ---
 
 ## 🛠️ Hướng Dẫn Khởi Chạy
