@@ -1,4 +1,60 @@
 export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type ReadingLevel = 'B1' | 'B2' | 'C1' | 'C2';
+
+export type ReadingQuestionType =
+  | 'main-idea'
+  | 'detail'
+  | 'vocab'
+  | 'inference'
+  | 'reference'
+  | 'true-false'
+  | 'tone';
+
+export interface ReadingQuestion {
+  id: string;
+  type: ReadingQuestionType;
+  prompt: string;
+  options: [string, string, string, string] | string[];
+  answerIndex: number; // 0..3
+  explanationVi: string;
+  evidenceParagraph: number; // 0-based paragraph index
+  evidenceQuote: string; // exact substring inside paragraphs[evidenceParagraph]
+}
+
+export interface ReadingKeyVocab {
+  term: string;
+  pos: string;
+  meaningVi: string;
+  example: string;
+}
+
+export interface ReadingPassage {
+  id: string;
+  slug: string;
+  level: ReadingLevel;
+  category: string;
+  title: string;
+  titleVi: string;
+  subtitle: string;
+  wordCount: number;
+  estimatedMinutes: number;
+  paragraphs: string[];
+  keyVocab: ReadingKeyVocab[];
+  questions: ReadingQuestion[];
+}
+
+export interface ReadingIndexItem {
+  id: string;
+  slug: string;
+  level: ReadingLevel;
+  category: string;
+  title: string;
+  titleVi: string;
+  subtitle: string;
+  wordCount: number;
+  estimatedMinutes: number;
+  questionCount: number;
+}
 
 export interface GrammarUseCase {
   title: string;
@@ -65,14 +121,15 @@ export interface TreeStage {
   nameVi: string;
   thresholdXp: number;
   description: string;
+  descriptionEn?: string;
 }
 
 export interface QuizAttempt {
   id: string;
   lessonId: string;
   lessonTitle: string;
-  trackId: 'grammar' | 'topics' | 'cefr';
-  level: 'easy' | 'medium' | 'hard';
+  trackId: 'grammar' | 'topics' | 'cefr' | 'reading';
+  level: 'easy' | 'medium' | 'hard' | ReadingLevel;
   correctCount: number;
   totalQuestions: number;
   scorePercent: number;

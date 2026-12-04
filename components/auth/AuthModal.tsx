@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const { refreshUser } = useLearning();
+  const { t } = useI18n();
 
   if (!isOpen) return null;
 
@@ -42,7 +44,12 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
     setSuccessMsg('');
 
     if (!isSupabaseConfigured || !supabase) {
-      setErrorMsg('Supabase chưa được cấu hình. Hãy kiểm tra URL và ANON_KEY trong tệp .env.local!');
+      setErrorMsg(
+        t(
+          'Supabase chưa được cấu hình. Hãy kiểm tra URL và ANON_KEY trong tệp .env.local!',
+          'Supabase is not configured. Please check URL and ANON_KEY in .env.local!'
+        )
+      );
       return;
     }
 
@@ -52,11 +59,18 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (error.message.toLowerCase().includes('invalid login credentials')) {
-            throw new Error('Email hoặc mật khẩu không chính xác! Vui lòng kiểm tra lại.');
+            throw new Error(
+              t(
+                'Email hoặc mật khẩu không chính xác! Vui lòng kiểm tra lại.',
+                'Invalid email or password! Please check and try again.'
+              )
+            );
           }
           throw error;
         }
-        setSuccessMsg('Đăng nhập thành công! Đang chuyển hướng...');
+        setSuccessMsg(
+          t('Đăng nhập thành công! Đang chuyển hướng...', 'Logged in successfully! Redirecting...')
+        );
         await refreshUser();
         setTimeout(onClose, 600);
       } else {
@@ -68,12 +82,16 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
           },
         });
         if (error) throw error;
-        setSuccessMsg('Đăng ký thành công! Đang chuyển hướng...');
+        setSuccessMsg(
+          t('Đăng ký thành công! Đang chuyển hướng...', 'Account created! Redirecting...')
+        );
         await refreshUser();
         setTimeout(onClose, 800);
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Đã có lỗi xảy ra. Vui lòng thử lại!');
+      setErrorMsg(
+        err.message || t('Đã có lỗi xảy ra. Vui lòng thử lại!', 'An error occurred. Please try again!')
+      );
     } finally {
       setLoading(false);
     }
@@ -91,7 +109,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          aria-label="Đóng"
+          aria-label={t('Đóng', 'Close')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -104,12 +122,20 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            {tab === 'login' ? 'Chào mừng trở lại! 👋' : 'Khởi đầu hành trình! 🚀'}
+            {tab === 'login'
+              ? t('Chào mừng trở lại! 👋', 'Welcome back! 👋')
+              : t('Khởi đầu hành trình! 🚀', 'Start your journey! 🚀')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-xs mx-auto leading-relaxed">
             {tab === 'login'
-              ? 'Đăng nhập để duy trì chuỗi Streak và tiếp tục nuôi lớn Cây tri thức.'
-              : 'Tạo tài khoản để đồng bộ toàn bộ điểm XP và tiến độ học lên đám mây.'}
+              ? t(
+                  'Đăng nhập để duy trì chuỗi Streak và tiếp tục nuôi lớn Cây tri thức.',
+                  'Log in to keep your streak alive and keep growing your Knowledge Tree.'
+                )
+              : t(
+                  'Tạo tài khoản để đồng bộ toàn bộ điểm XP và tiến độ học lên đám mây.',
+                  'Create an account to sync all your XP and learning progress to the cloud.'
+                )}
           </p>
         </div>
 
@@ -128,7 +154,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            Đăng nhập
+            {t('Đăng nhập', 'Log In')}
           </button>
           <button
             type="button"
@@ -143,7 +169,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            Đăng ký tài khoản
+            {t('Đăng ký tài khoản', 'Sign Up')}
           </button>
         </div>
 
@@ -167,7 +193,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
           {tab === 'register' && (
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Tên hiển thị của bạn
+                {t('Tên hiển thị của bạn', 'Display Name')}
               </label>
               <div className="relative group">
                 <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-emerald-500 transition-colors">
@@ -178,7 +204,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Ví dụ: Alex Nguyễn"
+                  placeholder={t('Ví dụ: Alex Nguyễn', 'e.g. Alex Nguyen')}
                   className="w-full pl-10 pr-4 py-3 bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition-all font-medium"
                 />
               </div>
@@ -187,7 +213,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
 
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Địa chỉ Email
+              {t('Địa chỉ Email', 'Email Address')}
             </label>
             <div className="relative group">
               <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-emerald-500 transition-colors">
@@ -206,7 +232,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
 
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Mật khẩu
+              {t('Mật khẩu', 'Password')}
             </label>
             <div className="relative group">
               <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-emerald-500 transition-colors">
@@ -218,14 +244,14 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Tối thiểu 6 ký tự"
+                placeholder={t('Tối thiểu 6 ký tự', 'At least 6 characters')}
                 className="w-full pl-10 pr-11 py-3 bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition-all font-medium"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-lg transition-colors cursor-pointer"
-                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                title={showPassword ? t('Ẩn mật khẩu', 'Hide password') : t('Hiện mật khẩu', 'Show password')}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -241,16 +267,16 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Đang xử lý dữ liệu...</span>
+                <span>{t('Đang xử lý dữ liệu...', 'Processing...')}</span>
               </>
             ) : tab === 'login' ? (
               <>
-                <span>Đăng nhập vào HMT Flash</span>
+                <span>{t('Đăng nhập vào HMT Flash', 'Log In to HMT Flash')}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             ) : (
               <>
-                <span>Tạo tài khoản & Lưu tiến độ</span>
+                <span>{t('Tạo tài khoản & Lưu tiến độ', 'Sign Up & Save Progress')}</span>
                 <Sparkles className="w-4 h-4" />
               </>
             )}
@@ -261,7 +287,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
         <div className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
           {tab === 'login' ? (
             <p>
-              Chưa có tài khoản?{' '}
+              {t('Chưa có tài khoản?', "Don't have an account?")}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -271,12 +297,12 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                 }}
                 className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
-                Đăng ký ngay
+                {t('Đăng ký ngay', 'Sign up now')}
               </button>
             </p>
           ) : (
             <p>
-              Đã có tài khoản?{' '}
+              {t('Đã có tài khoản?', 'Already have an account?')}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -286,7 +312,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                 }}
                 className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
-                Đăng nhập tại đây
+                {t('Đăng nhập tại đây', 'Log in here')}
               </button>
             </p>
           )}

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { VocabDeck, VocabWord } from '@/lib/types';
 import { useLearning } from '@/lib/store';
+import { useI18n, localizeDeckMeta } from '@/lib/i18n';
 import { Volume2, Bookmark, BookmarkCheck, ArrowLeft, ArrowRight, RotateCw, X, RotateCcw } from 'lucide-react';
 
 interface FlashcardPlayerProps {
@@ -12,6 +13,8 @@ interface FlashcardPlayerProps {
 
 export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
   const { state, toggleBookmark, isBookmarked, addXp, saveDeckProgress, resetDeckProgress } = useLearning();
+  const { lang, t } = useI18n();
+  const deckMeta = localizeDeckMeta(deck, lang);
 
   // Parse items into VocabWord objects
   const words: VocabWord[] = deck.items.map(([term, pos, meaningVi, notes, examples]) => ({
@@ -93,7 +96,14 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
   };
 
   const handleResetToStart = () => {
-    if (window.confirm('Bạn có muốn học lại bộ từ này từ đầu (từ số 1)?')) {
+    if (
+      window.confirm(
+        t(
+          'Bạn có muốn học lại bộ từ này từ đầu (từ số 1)?',
+          'Do you want to restart this deck from the beginning (card #1)?'
+        )
+      )
+    ) {
       setCurrentIndex(0);
       resetDeckProgress(deck.id);
       setIsJumpOpen(false);
@@ -110,16 +120,16 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
               <button
                 onClick={onExit}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                title="Đóng"
+                title={t('Đóng', 'Close')}
               >
                 <X className="w-5 h-5" />
               </button>
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                  {deck.eyebrow || 'THẺ TỪ VỰNG'}
+                  {deckMeta.eyebrow || t('THẺ TỪ VỰNG', 'VOCABULARY CARDS')}
                 </span>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[180px] sm:max-w-xs">
-                  {deck.title}
+                  {deckMeta.title}
                 </h3>
               </div>
             </div>
@@ -132,7 +142,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                   setIsJumpOpen(!isJumpOpen);
                 }}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                title="Bấm để nhảy nhanh tới từ bất kỳ"
+                title={t('Bấm để nhảy nhanh tới từ bất kỳ', 'Click to jump to any card')}
               >
                 <span>{currentIndex + 1}</span>
                 <span className="text-slate-400">/</span>
@@ -144,7 +154,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                 <button
                   onClick={handleResetToStart}
                   className="p-1.5 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
-                  title="Học lại từ đầu (Về từ 1)"
+                  title={t('Học lại từ đầu (Về từ 1)', 'Restart from beginning (Card 1)')}
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -167,7 +177,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
               className="mt-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 flex items-center gap-2 animate-fade-in"
             >
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-                Nhảy đến từ số:
+                {t('Nhảy đến từ số:', 'Jump to card #:')}
               </span>
               <input
                 type="number"
@@ -183,14 +193,14 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                 type="submit"
                 className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
-                Đi
+                {t('Đi', 'Go')}
               </button>
               <button
                 type="button"
                 onClick={() => setIsJumpOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg text-xs cursor-pointer"
               >
-                Hủy
+                {t('Hủy', 'Cancel')}
               </button>
             </form>
           )}
@@ -216,7 +226,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                 <button
                   onClick={() => speakWord(currentWord.term)}
                   className="p-2 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/80 transition-colors cursor-pointer"
-                  title="Phát âm"
+                  title={t('Phát âm', 'Pronounce')}
                 >
                   <Volume2 className="w-5 h-5" />
                 </button>
@@ -227,7 +237,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                       ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/60'
                       : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                   }`}
-                  title={bookmarked ? 'Bỏ lưu' : 'Lưu vào Sổ tay'}
+                  title={bookmarked ? t('Bỏ lưu', 'Remove bookmark') : t('Lưu vào Sổ tay', 'Save to Notebook')}
                 >
                   {bookmarked ? <BookmarkCheck className="w-5 h-5 fill-amber-500" /> : <Bookmark className="w-5 h-5" />}
                 </button>
@@ -243,7 +253,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                       {currentWord.term}
                     </h2>
                     <p className="text-xs text-slate-400 font-medium">
-                      Nhấn vào thẻ để xem nghĩa tiếng Việt & ví dụ
+                      {t('Nhấn vào thẻ để xem nghĩa tiếng Việt & ví dụ', 'Tap card to reveal meaning & examples')}
                     </p>
                   </div>
                 ) : (
@@ -252,7 +262,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                       {currentWord.meaningVi}
                     </h2>
                     <p className="text-xs text-slate-400 font-medium">
-                      Nhấn vào thẻ để xem từ tiếng Anh
+                      {t('Nhấn vào thẻ để xem từ tiếng Anh', 'Tap card to reveal the English word')}
                     </p>
                   </div>
                 )
@@ -275,7 +285,9 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
 
                   {currentWord.examples && currentWord.examples.length > 0 && (
                     <div className="space-y-1.5 text-xs">
-                      <span className="font-bold text-[10px] uppercase text-slate-400">Câu ví dụ:</span>
+                      <span className="font-bold text-[10px] uppercase text-slate-400">
+                        {t('Câu ví dụ:', 'Examples:')}
+                      </span>
                       {currentWord.examples.map((ex, i) => (
                         <p key={i} className="text-slate-800 dark:text-slate-200 pl-2.5 border-l-2 border-emerald-500">
                           “{ex}”
@@ -290,7 +302,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
             {/* Bottom Flip Indicator */}
             <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-400">
               <RotateCw className="w-3.5 h-3.5" />
-              <span>Lật mặt thẻ</span>
+              <span>{t('Lật mặt thẻ', 'Flip card')}</span>
             </div>
           </div>
         </div>
@@ -301,9 +313,9 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
             <button
               onClick={() => setDirection(direction === 'en-vi' ? 'vi-en' : 'en-vi')}
               className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Đổi chiều lật"
+              title={t('Đổi chiều lật', 'Switch card direction')}
             >
-              {direction === 'en-vi' ? 'Anh → Việt' : 'Việt → Anh'}
+              {direction === 'en-vi' ? t('Anh → Việt', 'EN → VI') : t('Việt → Anh', 'VI → EN')}
             </button>
 
             <button
@@ -313,9 +325,9 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
                   ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                   : 'border-slate-200 dark:border-slate-700 text-slate-500'
               }`}
-              title="Tự động phát âm khi chuyển từ"
+              title={t('Tự động phát âm khi chuyển từ', 'Auto-pronounce when switching cards')}
             >
-              Phát âm: {autoSpeak ? 'Bật' : 'Tắt'}
+              {t('Phát âm', 'Auto-speak')}: {autoSpeak ? t('Bật', 'On') : t('Tắt', 'Off')}
             </button>
           </div>
 
@@ -324,7 +336,7 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
               disabled={currentIndex === 0}
               onClick={handlePrev}
               className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Từ trước"
+              title={t('Từ trước', 'Previous word')}
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -332,9 +344,9 @@ export function FlashcardPlayer({ deck, onExit }: FlashcardPlayerProps) {
               disabled={currentIndex + 1 >= words.length}
               onClick={handleNext}
               className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs disabled:opacity-30 shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-colors cursor-pointer"
-              title="Từ tiếp theo"
+              title={t('Từ tiếp theo', 'Next word')}
             >
-              <span>Tiếp theo</span>
+              <span>{t('Tiếp theo', 'Next')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GameWord } from './types';
 import { gameSound } from './GameSound';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -34,6 +35,7 @@ export function MeteorFallGame({
   onChangeSource,
 }: MeteorFallGameProps) {
   const { addXp } = useLearning();
+  const { t } = useI18n();
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false);
@@ -305,17 +307,17 @@ export function MeteorFallGame({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  Thiên Thạch Rơi
+                  {t('Thiên Thạch Rơi', 'Meteor Fall')}
                 </h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60">
-                  Meteor Fall
+                  {t('Meteor Fall', 'Arcade')}
                 </span>
               </div>
               <button
                 onClick={onChangeSource}
                 className="text-xs text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors flex items-center gap-1 cursor-pointer"
               >
-                <span>Nguồn: {sourceName}</span>
+                <span>{t(`Nguồn: ${sourceName}`, `Source: ${sourceName}`)}</span>
                 <Settings2 className="w-3 h-3" />
               </button>
             </div>
@@ -336,24 +338,42 @@ export function MeteorFallGame({
               🚀
             </div>
             <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-2">
-              Phòng Thủ Căn Cứ Từ Vựng
+              {t('Phòng Thủ Căn Cứ Từ Vựng', 'Defend the Vocabulary Base')}
             </h4>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mb-6">
-              Thiên thạch mang từ tiếng Anh đang lao xuống! Hãy kích hoạt khẩu pháo laser mang đúng nghĩa tiếng Việt để bắn hạ nó trước khi chạm đáy căn cứ.
+              {t(
+                'Thiên thạch mang từ tiếng Anh đang lao xuống! Hãy kích hoạt khẩu pháo laser mang đúng nghĩa tiếng Việt để bắn hạ nó trước khi chạm đáy căn cứ.',
+                'Meteors carrying English words are plunging down! Fire the laser cannon with the matching meaning to blast them before they hit your base.'
+              )}
             </p>
 
             <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/70 border border-sky-200/80 dark:border-sky-900/50 mb-8 text-left space-y-2 text-xs text-slate-700 dark:text-slate-300 shadow-sm">
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-[10px]">1</span>
-                <span>Bấm phím 1, 2, 3, 4 trên bàn phím hoặc chạm chuột vào khẩu pháo.</span>
+                <span>
+                  {t(
+                    'Bấm phím 1, 2, 3, 4 trên bàn phím hoặc chạm chuột vào khẩu pháo.',
+                    'Press keys 1, 2, 3, 4 (or A–D) on your keyboard, or click a cannon.'
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-[10px]">2</span>
-                <span>Bắn càng cao khi thiên thạch mới rơi, điểm cộng tốc độ càng lớn!</span>
+                <span>
+                  {t(
+                    'Bắn càng cao khi thiên thạch mới rơi, điểm cộng tốc độ càng lớn!',
+                    'Shoot meteors earlier while they are still high for a bigger speed bonus!'
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-[10px]">3</span>
-                <span>Bạn có 3 lá chắn 🛡️. Thiên thạch chạm đất 3 lần là căn cứ sụp đổ!</span>
+                <span>
+                  {t(
+                    'Bạn có 3 lá chắn 🛡️. Thiên thạch chạm đất 3 lần là căn cứ sụp đổ!',
+                    'You have 3 shields 🛡️. If 3 meteors hit the ground, your base falls!'
+                  )}
+                </span>
               </div>
             </div>
 
@@ -361,7 +381,7 @@ export function MeteorFallGame({
               onClick={startGame}
               className="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-sm uppercase tracking-wider shadow-lg shadow-sky-500/30 transition-all cursor-pointer hover:scale-[1.01]"
             >
-              KÍCH HOẠT HỆ THỐNG PHÒNG THỦ
+              {t('KÍCH HOẠT HỆ THỐNG PHÒNG THỦ', 'ACTIVATE DEFENSE SYSTEM')}
             </button>
           </div>
         )}
@@ -373,22 +393,22 @@ export function MeteorFallGame({
             <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/85 dark:bg-slate-800/80 border border-sky-200/80 dark:border-sky-900/50 shadow-sm mb-3 text-xs font-bold">
               <div className="flex items-center gap-4">
                 <div>
-                  <span className="text-slate-400 text-[10px] uppercase block">Làn sóng (Wave)</span>
+                  <span className="text-slate-400 text-[10px] uppercase block">{t('Làn sóng (Wave)', 'Wave')}</span>
                   <span className="text-sm font-black text-sky-600 dark:text-sky-400">Wave {wave}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 text-[10px] uppercase block">Điểm số</span>
+                  <span className="text-slate-400 text-[10px] uppercase block">{t('Điểm số', 'Score')}</span>
                   <span className="text-sm font-black text-slate-900 dark:text-white">{score.toLocaleString()}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 text-[10px] uppercase block">Đã hạ</span>
+                  <span className="text-slate-400 text-[10px] uppercase block">{t('Đã hạ', 'Destroyed')}</span>
                   <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">{destroyedCount}</span>
                 </div>
               </div>
 
               {/* Shields Indicator */}
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50/80 dark:bg-slate-700/60 border border-sky-200 dark:border-slate-600">
-                <span className="text-slate-400 text-[10px] uppercase mr-1">Khiên:</span>
+                <span className="text-slate-400 text-[10px] uppercase mr-1">{t('Khiên:', 'Shields:')}</span>
                 {[1, 2, 3].map((shield) => (
                   <Shield
                     key={shield}
@@ -471,7 +491,10 @@ export function MeteorFallGame({
               </div>
 
               <div className="text-center pt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                💡 Phím tắt bàn phím: [1], [2], [3], [4] tương ứng với các bệ phóng.
+                {t(
+                  '💡 Phím tắt bàn phím: [1], [2], [3], [4] tương ứng với các bệ phóng.',
+                  '💡 Keyboard shortcuts: [1], [2], [3], [4] to fire the matching cannon.'
+                )}
               </div>
             </div>
           </div>
@@ -485,17 +508,20 @@ export function MeteorFallGame({
             </div>
 
             <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-1">
-              Chiến Dịch Hoàn Thành!
+              {t('Chiến Dịch Hoàn Thành!', 'Mission Complete!')}
             </h4>
             <p className="text-xs text-slate-600 dark:text-slate-400 mb-6">
-              Bạn đã phòng thủ căn cứ xuất sắc trước các đợt thiên thạch.
+              {t(
+                'Bạn đã phòng thủ căn cứ xuất sắc trước các đợt thiên thạch.',
+                'You defended the base admirably against the meteor waves.'
+              )}
             </p>
 
             {/* Stats Summary Card */}
             <div className="p-4 rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-sky-200/80 dark:border-slate-700 mb-6 grid grid-cols-3 gap-2 text-center shadow-xs">
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Điểm Số
+                  {t('Điểm Số', 'Score')}
                 </span>
                 <span className="text-lg font-black text-slate-900 dark:text-white">
                   {score.toLocaleString()}
@@ -503,7 +529,7 @@ export function MeteorFallGame({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Thiên Thạch Hạ
+                  {t('Thiên Thạch Hạ', 'Destroyed')}
                 </span>
                 <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
                   {destroyedCount}
@@ -511,7 +537,7 @@ export function MeteorFallGame({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Wave Đạt Được
+                  {t('Wave Đạt Được', 'Wave Reached')}
                 </span>
                 <span className="text-lg font-black text-sky-600 dark:text-sky-400">
                   Wave {wave}
@@ -522,7 +548,12 @@ export function MeteorFallGame({
             {/* XP Gained Reward Banner */}
             <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs mb-6">
               <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>+{earnedXp} XP đã được cộng vào Cây Tri Thức!</span>
+              <span>
+                {t(
+                  `+${earnedXp} XP đã được cộng vào Cây Tri Thức!`,
+                  `+${earnedXp} XP added to your Knowledge Tree!`
+                )}
+              </span>
             </div>
 
             {/* Actions */}
@@ -532,19 +563,19 @@ export function MeteorFallGame({
                 className="flex-1 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-sky-500/25 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Chơi Lại</span>
+                <span>{t('Chơi Lại', 'Play Again')}</span>
               </button>
               <button
                 onClick={onChangeSource}
                 className="px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
-                Đổi Bộ Từ
+                {t('Đổi Bộ Từ', 'Change Deck')}
               </button>
               <button
                 onClick={onClose}
                 className="px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
-                Đóng
+                {t('Đóng', 'Close')}
               </button>
             </div>
           </div>

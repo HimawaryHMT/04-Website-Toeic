@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { GrammarLesson, GrammarQuestion } from '@/lib/types';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 import { lookupWord } from '@/lib/curriculum';
 import { TapSentence, TapToLookupModal } from './TapToLookupModal';
 import { X, Check, ArrowRight, RotateCcw, Award, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -17,6 +18,7 @@ interface QuizPlayerProps {
 
 export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerProps) {
   const { recordQuizAttempt } = useLearning();
+  const { isEn, t } = useI18n();
 
   // Extract questions according to selected level (easy, medium, hard)
   const questions: GrammarQuestion[] = useMemo(() => {
@@ -60,14 +62,16 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
 
     return [
       {
-        prompt: `Chọn đáp án đúng theo quy tắc: ${lesson.title}`,
+        prompt: isEn
+          ? `Choose the correct answer for: ${lesson.title}`
+          : `Chọn đáp án đúng theo quy tắc: ${lesson.title}`,
         sentence: lesson.example || 'This is ___ student.',
         options: ['a', 'an', 'the', 'some'],
         answer: 'a',
         type: 'choice',
       },
     ];
-  }, [lesson, level]);
+  }, [lesson, level, isEn]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>('');
@@ -224,16 +228,16 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
             <button
               onClick={onExit}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Thoát bài làm"
+              title={t('Thoát bài làm', 'Exit quiz')}
             >
               <X className="w-5 h-5" />
             </button>
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                {lesson.title} · Mức {level.toUpperCase()}
+                {lesson.title} · {t('Mức', 'Level')} {level.toUpperCase()}
               </span>
               <p className="text-xs text-slate-400">
-                Câu {currentIndex + 1} / {questions.length}
+                {t(`Câu ${currentIndex + 1} / ${questions.length}`, `Question ${currentIndex + 1} / ${questions.length}`)}
               </p>
             </div>
           </div>
@@ -254,30 +258,44 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
             </div>
 
             <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-1">
-              {scorePct >= 80 ? 'Hoàn thành xuất sắc!' : 'Cần cố gắng thêm!'}
+              {scorePct >= 80
+                ? t('Hoàn thành xuất sắc!', 'Great job!')
+                : t('Cần cố gắng thêm!', 'Keep practicing!')}
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-sm mx-auto">
               {scorePct >= 80
-                ? 'Bạn đã vượt qua bài kiểm tra với điểm số đạt chuẩn mở khóa bài tiếp theo!'
-                : 'Bạn cần đạt tối thiểu 80% để mở khóa bài học kế tiếp. Hãy thử lại nhé!'}
+                ? t(
+                    'Bạn đã vượt qua bài kiểm tra với điểm số đạt chuẩn mở khóa bài tiếp theo!',
+                    'You passed the quiz and unlocked the next lesson!'
+                  )
+                : t(
+                    'Bạn cần đạt tối thiểu 80% để mở khóa bài học kế tiếp. Hãy thử lại nhé!',
+                    'You need at least 80% to unlock the next lesson. Give it another try!'
+                  )}
             </p>
 
             {/* Score Grid */}
             <div className="grid grid-cols-3 gap-3 max-w-md mx-auto mb-8 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Điểm số</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Điểm số', 'Score')}</span>
                 <p className="text-xl font-black text-emerald-600">{scorePct}%</p>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Câu đúng</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Câu đúng', 'Correct')}</span>
                 <p className="text-xl font-black text-slate-800 dark:text-slate-200">
                   {correctCount}/{questions.length}
                 </p>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Đánh giá</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Đánh giá', 'Rating')}</span>
                 <p className="text-xl font-black text-amber-500">
-                  {scorePct >= 100 ? '⭐⭐⭐' : scorePct >= 90 ? '⭐⭐' : scorePct >= 80 ? '⭐' : 'Chưa đạt'}
+                  {scorePct >= 100
+                    ? '⭐⭐⭐'
+                    : scorePct >= 90
+                      ? '⭐⭐'
+                      : scorePct >= 80
+                        ? '⭐'
+                        : t('Chưa đạt', 'Not passed')}
                 </p>
               </div>
             </div>
@@ -292,14 +310,14 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
                 className="flex-1 py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Làm lại</span>
+                <span>{t('Làm lại', 'Retry')}</span>
               </button>
               {onNextLesson && scorePct >= 80 ? (
                 <button
                   onClick={onNextLesson}
                   className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-colors cursor-pointer"
                 >
-                  <span>Bài tiếp theo</span>
+                  <span>{t('Bài tiếp theo', 'Next Lesson')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
@@ -307,7 +325,7 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
                   onClick={onExit}
                   className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-colors cursor-pointer"
                 >
-                  <span>Về lộ trình</span>
+                  <span>{t('Về lộ trình', 'Back to Roadmap')}</span>
                 </button>
               )}
             </div>
@@ -326,17 +344,17 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
             {currentQ.sentence && (
               <div className="p-4 sm:p-5 mb-6 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
                 <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block mb-1">
-                  NGỮ CẢNH:
+                  {t('NGỮ CẢNH:', 'CONTEXT:')}
                 </span>
                 <p>
                   <TapSentence text={currentQ.sentence} onTapWord={handleTapWord} />
                 </p>
 
                 {/* Hint if present */}
-                {(currentQ.hint || currentQ.hintVi) && (
+                {(currentQ.hint || (!isEn && currentQ.hintVi)) && (
                   <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">Gợi ý: </span>
-                    {currentQ.hint} {currentQ.hintVi && `(${currentQ.hintVi})`}
+                    <span className="font-semibold text-amber-600 dark:text-amber-400">{t('Gợi ý: ', 'Hint: ')}</span>
+                    {currentQ.hint} {!isEn && currentQ.hintVi && `(${currentQ.hintVi})`}
                   </div>
                 )}
               </div>
@@ -386,7 +404,7 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
                     disabled={isAnswered}
                     value={fillInput}
                     onChange={(e) => setFillInput(e.target.value)}
-                    placeholder="Nhập từ hoặc cụm từ rồi nhấn Enter"
+                    placeholder={t('Nhập từ hoặc cụm từ rồi nhấn Enter', 'Type a word or phrase and press Enter')}
                     className="flex-1 p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 font-semibold text-slate-800 dark:text-slate-100"
                   />
                   {!isAnswered && (
@@ -395,7 +413,7 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
                       disabled={!fillInput.trim()}
                       className="px-5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-sm rounded-2xl transition-colors cursor-pointer"
                     >
-                      Kiểm tra
+                      {t('Kiểm tra', 'Check')}
                     </button>
                   )}
                 </div>
@@ -415,19 +433,27 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
                   {isCorrect ? (
                     <>
                       <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>Chính xác! Đáp án đúng: <b className="underline font-bold">{currentQ.answer}</b></span>
+                      <span>
+                        {t('Chính xác! Đáp án đúng:', 'Correct! Answer:')}{' '}
+                        <b className="underline font-bold">{currentQ.answer}</b>
+                      </span>
                     </>
                   ) : (
                     <>
                       <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
-                      <span>Chưa chính xác! Đáp án đúng là: <b className="underline font-bold">{currentQ.answer}</b></span>
+                      <span>
+                        {t('Chưa chính xác! Đáp án đúng là:', 'Not quite! Correct answer:')}{' '}
+                        <b className="underline font-bold">{currentQ.answer}</b>
+                      </span>
                     </>
                   )}
                 </div>
 
                 {currentQ.explain && (
                   <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-2.5 leading-relaxed bg-white/80 dark:bg-slate-900/80 p-3.5 rounded-xl border border-slate-200/60 dark:border-slate-800/60 shadow-xs">
-                    <span className="font-bold text-slate-900 dark:text-white">💡 Giải thích chi tiết: </span>
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {t('💡 Giải thích chi tiết: ', '💡 Explanation: ')}
+                    </span>
                     <span>{currentQ.explain}</span>
                   </div>
                 )}
@@ -441,7 +467,11 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
                   onClick={handleNext}
                   className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer"
                 >
-                  <span>{currentIndex + 1 < questions.length ? 'Câu tiếp theo' : 'Xem kết quả'}</span>
+                  <span>
+                    {currentIndex + 1 < questions.length
+                      ? t('Câu tiếp theo', 'Next Question')
+                      : t('Xem kết quả', 'View Results')}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

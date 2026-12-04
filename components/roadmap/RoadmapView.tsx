@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { GrammarLesson, VocabDeck, CEFRLevel } from '@/lib/types';
 import { CEFR_LEVELS, getGrammarByLevel, vocabDecks } from '@/lib/curriculum';
 import { useLearning } from '@/lib/store';
+import { useI18n, translateGrammarGroup, localizeDeckMeta, localizeGrammarFormula } from '@/lib/i18n';
 import { LessonDrawer } from './LessonDrawer';
 import { FlashcardPlayer } from '@/components/flashcard/FlashcardPlayer';
 import { QuizPlayer } from '@/components/quiz/QuizPlayer';
@@ -15,6 +16,7 @@ interface RoadmapViewProps {
 
 export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
   const { state } = useLearning();
+  const { lang, isEn, t } = useI18n();
   const [activeTrack, setActiveTrack] = useState<'grammar' | 'topics' | 'cefr'>(initialTrack);
   const [selectedCefr, setSelectedCefr] = useState<CEFRLevel>('A1');
 
@@ -50,7 +52,7 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
           }`}
         >
           <BookOpen className="w-4 h-4" />
-          <span>Ngữ pháp CEFR</span>
+          <span>{t('Ngữ pháp CEFR', 'CEFR Grammar')}</span>
         </button>
 
         <button
@@ -62,7 +64,7 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
           }`}
         >
           <Layers className="w-4 h-4" />
-          <span>Từ vựng Chủ đề</span>
+          <span>{t('Từ vựng Chủ đề', 'Topic Vocabulary')}</span>
         </button>
 
         <button
@@ -74,7 +76,7 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
           }`}
         >
           <GraduationCap className="w-4 h-4" />
-          <span>Từ vựng Bậc</span>
+          <span>{t('Từ vựng Bậc', 'CEFR Vocabulary')}</span>
         </button>
       </div>
 
@@ -97,11 +99,13 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                   }`}
                 >
                   <span className={`text-base font-black ${isSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}`}>
-                    Bậc {lvl.id}
+                    {t(`Bậc ${lvl.id}`, `Level ${lvl.id}`)}
                   </span>
-                  <p className="text-[10px] text-slate-400 mt-0.5 truncate">{lvl.subtitle}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5 truncate">
+                    {isEn ? lvl.subtitleEn : lvl.subtitle}
+                  </p>
                   <span className="inline-block mt-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                    {countInLevel} bài học
+                    {countInLevel} {t('bài học', 'lessons')}
                   </span>
                 </button>
               );
@@ -112,15 +116,18 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 mb-6 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                LỘ TRÌNH NGỮ PHÁP · BẬC {selectedCefr}
+                {t(`LỘ TRÌNH NGỮ PHÁP · BẬC ${selectedCefr}`, `GRAMMAR ROADMAP · LEVEL ${selectedCefr}`)}
               </span>
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                {CEFR_LEVELS.find((l) => l.id === selectedCefr)?.title}
+                {(() => {
+                  const found = CEFR_LEVELS.find((l) => l.id === selectedCefr);
+                  return isEn ? found?.titleEn : found?.title;
+                })()}
               </h3>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <Sparkles className="w-4 h-4 text-emerald-500" />
-              <span>Yêu cầu mở khoá: Đạt tối thiểu 80% câu đúng</span>
+              <span>{t('Yêu cầu mở khoá: Đạt tối thiểu 80% câu đúng', 'Unlock requirement: Score at least 80% correct')}</span>
             </div>
           </div>
 
@@ -144,7 +151,7 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[10px] font-black uppercase text-slate-400">
-                        BÀI {String(idx + 1).padStart(2, '0')} · {lesson.group}
+                        {t('BÀI', 'LESSON')} {String(idx + 1).padStart(2, '0')} · {translateGrammarGroup(lesson.group, lang)}
                       </span>
                       {isCompleted ? (
                         <div className="flex text-amber-400">
@@ -163,17 +170,19 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                     <h4 className="text-base font-black text-slate-900 dark:text-white leading-snug mb-1">
                       {lesson.title}
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                      {lesson.titleVi}
-                    </p>
+                    {!isEn && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                        {lesson.titleVi}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                     <code className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 truncate max-w-[180px]">
-                      {lesson.formula}
+                      {localizeGrammarFormula(lesson.id, lesson.formula, lang)}
                     </code>
                     <span className="font-bold text-slate-400 hover:text-emerald-600">
-                      Chi tiết →
+                      {t('Chi tiết →', 'Details →')}
                     </span>
                   </div>
                 </div>
@@ -188,15 +197,19 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
         <div>
           <div className="mb-6">
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              25 Chủ đề Từ vựng Học thuật IELTS
+              {t('25 Chủ đề Từ vựng Học thuật IELTS', '25 Academic IELTS Vocabulary Topics')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Hơn 5.000 từ vựng tuyển chọn kỹ lưỡng, kèm phát âm giọng bản ngữ và ví dụ thực tế.
+              {t(
+                'Hơn 5.000 từ vựng tuyển chọn kỹ lưỡng, kèm phát âm giọng bản ngữ và ví dụ thực tế.',
+                'Over 5,000 curated words with native pronunciation and practical examples.'
+              )}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {topicDecks.map((deck) => {
+              const meta = localizeDeckMeta(deck, lang);
               const prog = state.deckProgress?.[deck.id];
               const hasStarted = prog && prog.lastIndex > 0;
               const currentCardNum = (prog?.lastIndex ?? 0) + 1;
@@ -211,24 +224,29 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                   <div>
                     <div className="flex justify-between items-center mb-2">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
-                        {deck.eyebrow || 'IELTS TOPIC'}
+                        {meta.eyebrow || 'IELTS TOPIC'}
                       </span>
                       <span className="text-xs font-bold text-slate-400">
-                        {deck.items.length} từ
+                        {deck.items.length} {t('từ', 'words')}
                       </span>
                     </div>
 
                     <h4 className="text-lg font-black text-slate-900 dark:text-white group-hover:text-amber-600 transition-colors">
-                      {deck.title}
+                      {meta.title}
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">
-                      {deck.description}
+                      {meta.description}
                     </p>
 
                     {hasStarted && (
                       <div className="mt-4">
                         <div className="flex justify-between text-[11px] font-bold text-amber-600 dark:text-amber-400 mb-1">
-                          <span>Đang học: từ {currentCardNum}/{deck.items.length}</span>
+                          <span>
+                            {t(
+                              `Đang học: từ ${currentCardNum}/${deck.items.length}`,
+                              `In progress: word ${currentCardNum}/${deck.items.length}`
+                            )}
+                          </span>
                           <span>{percent}%</span>
                         </div>
                         <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
@@ -239,8 +257,12 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                   </div>
 
                   <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-amber-600">
-                    <span>{hasStarted ? `Tiếp tục (từ ${currentCardNum})` : 'Học bằng Flashcard'}</span>
-                    <span>{hasStarted ? 'Tiếp tục →' : 'Luyện ngay →'}</span>
+                    <span>
+                      {hasStarted
+                        ? t(`Tiếp tục (từ ${currentCardNum})`, `Resume (word ${currentCardNum})`)
+                        : t('Học bằng Flashcard', 'Study with Flashcards')}
+                    </span>
+                    <span>{hasStarted ? t('Tiếp tục →', 'Resume →') : t('Luyện ngay →', 'Practice now →')}</span>
                   </div>
                 </div>
               );
@@ -254,15 +276,19 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
         <div>
           <div className="mb-6">
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              Từ vựng Nền tảng theo 6 Bậc CEFR
+              {t('Từ vựng Nền tảng theo 6 Bậc CEFR', 'Core Vocabulary Across 6 CEFR Levels')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              4.922 từ vựng thiết yếu xếp từ A1 đến C2 theo chuẩn Oxford 5000.
+              {t(
+                '4.922 từ vựng thiết yếu xếp từ A1 đến C2 theo chuẩn Oxford 5000.',
+                '4,922 essential words leveled from A1 to C2 based on the Oxford 5000.'
+              )}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {cefrDecks.map((deck) => {
+              const meta = localizeDeckMeta(deck, lang);
               const prog = state.deckProgress?.[deck.id];
               const hasStarted = prog && prog.lastIndex > 0;
               const currentCardNum = (prog?.lastIndex ?? 0) + 1;
@@ -277,24 +303,29 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                   <div>
                     <div className="flex justify-between items-center mb-2">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-                        {deck.eyebrow || 'CEFR DECK'}
+                        {meta.eyebrow || 'CEFR DECK'}
                       </span>
                       <span className="text-xs font-bold text-slate-400">
-                        {deck.items.length} từ
+                        {deck.items.length} {t('từ', 'words')}
                       </span>
                     </div>
 
                     <h4 className="text-lg font-black text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors">
-                      {deck.title}
+                      {meta.title}
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">
-                      {deck.description}
+                      {meta.description}
                     </p>
 
                     {hasStarted && (
                       <div className="mt-4">
                         <div className="flex justify-between text-[11px] font-bold text-blue-600 dark:text-blue-400 mb-1">
-                          <span>Đang học: từ {currentCardNum}/{deck.items.length}</span>
+                          <span>
+                            {t(
+                              `Đang học: từ ${currentCardNum}/${deck.items.length}`,
+                              `In progress: word ${currentCardNum}/${deck.items.length}`
+                            )}
+                          </span>
                           <span>{percent}%</span>
                         </div>
                         <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
@@ -305,8 +336,12 @@ export function RoadmapView({ initialTrack = 'grammar' }: RoadmapViewProps) {
                   </div>
 
                   <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-blue-600">
-                    <span>{hasStarted ? `Tiếp tục (từ ${currentCardNum})` : 'Lật thẻ từ vựng'}</span>
-                    <span>{hasStarted ? 'Tiếp tục →' : 'Bắt đầu →'}</span>
+                    <span>
+                      {hasStarted
+                        ? t(`Tiếp tục (từ ${currentCardNum})`, `Resume (word ${currentCardNum})`)
+                        : t('Lật thẻ từ vựng', 'Flip Vocabulary Cards')}
+                    </span>
+                    <span>{hasStarted ? t('Tiếp tục →', 'Resume →') : t('Bắt đầu →', 'Start →')}</span>
                   </div>
                 </div>
               );

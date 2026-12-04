@@ -6,8 +6,8 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { Sun, Moon, Laptop, LogOut, Flame, ChevronDown, RotateCcw, Shield } from 'lucide-react';
 
 interface HeaderProps {
-  currentView: 'home' | 'path' | 'review' | 'history' | 'admin';
-  onNavigate: (view: 'home' | 'path' | 'review' | 'history' | 'admin') => void;
+  currentView: 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin';
+  onNavigate: (view: 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin') => void;
 }
 
 export function Header({ currentView, onNavigate }: HeaderProps) {
@@ -41,14 +41,14 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md transition-colors">
+      <header className="print:hidden sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Logo */}
           <div className="flex items-center gap-6">
             <button
               onClick={() => onNavigate('home')}
               className="flex flex-col text-left group cursor-pointer focus:outline-none"
-              aria-label="Về trang chủ HMT Flash"
+              aria-label={language === 'vi' ? 'Về trang chủ HMT Flash' : 'Go to HMT Flash Home'}
             >
               <div className="flex items-center text-xl font-black tracking-tight text-slate-900 dark:text-white">
                 <span>HMT</span>
@@ -59,15 +59,15 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                 <span className="text-emerald-500 font-extrabold">.</span>
               </div>
               <span className="text-[9px] font-bold tracking-widest uppercase text-slate-600 dark:text-slate-300 -mt-0.5">
-                TỪ HMT CENTER
+                {language === 'vi' ? 'TỪ HMT CENTER' : 'BY HMT CENTER'}
               </span>
             </button>
 
             {/* Main Navigation */}
-            <nav className="hidden md:flex items-center gap-1.5 ml-2">
+            <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 ml-1 lg:ml-2">
               <button
                 onClick={() => onNavigate('home')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                   currentView === 'home'
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -77,7 +77,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
               </button>
               <button
                 onClick={() => onNavigate('path')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                   currentView === 'path'
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -86,8 +86,18 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                 {language === 'vi' ? 'Lộ trình' : 'Path'}
               </button>
               <button
+                onClick={() => onNavigate('reading')}
+                className={`px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  currentView === 'reading'
+                    ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-bold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                {language === 'vi' ? 'Đọc hiểu' : 'Reading'}
+              </button>
+              <button
                 onClick={() => onNavigate('review')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                   currentView === 'review'
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -97,7 +107,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
               </button>
               <button
                 onClick={() => onNavigate('history')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                   currentView === 'history'
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -126,7 +136,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
             {/* Streak Badge */}
             <div
               className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-400 text-xs font-bold"
-              title={`${state.streak} ngày học liên tiếp`}
+              title={language === 'vi' ? `${state.streak} ngày học liên tiếp` : `${state.streak}-day learning streak`}
             >
               <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
               <span>{state.streak}</span>
@@ -143,7 +153,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                       ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
                       : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                   }`}
-                  title={`Cỡ chữ: ${size}`}
+                  title={language === 'vi' ? `Cỡ chữ: ${size}` : `Font size: ${size}`}
                 >
                   {size}
                 </button>
@@ -154,8 +164,8 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
             <button
               onClick={cycleTheme}
               className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title={`Giao diện: ${theme}`}
-              aria-label="Đổi giao diện"
+              title={language === 'vi' ? `Giao diện: ${theme}` : `Theme: ${theme}`}
+              aria-label={language === 'vi' ? 'Đổi giao diện' : 'Switch theme'}
             >
               {theme === 'light' ? (
                 <Sun className="w-4 h-4 text-amber-500" />
@@ -170,7 +180,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
             <button
               onClick={toggleLanguage}
               className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-bold tracking-wider hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Đổi ngôn ngữ VI ↔ EN"
+              title={language === 'vi' ? 'Đổi ngôn ngữ VI ↔ EN' : 'Switch language VI ↔ EN'}
             >
               <span className={language === 'vi' ? 'text-emerald-600 font-extrabold' : 'text-slate-400'}>
                 VI
@@ -234,7 +244,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                       <div className="overflow-hidden">
                         <div className="flex items-center gap-1.5">
                           <p className="font-bold text-slate-900 dark:text-white text-sm truncate">
-                            {userProfile?.displayName || user.user_metadata?.display_name || 'Người học'}
+                            {userProfile?.displayName || user.user_metadata?.display_name || (language === 'vi' ? 'Người học' : 'Learner')}
                           </p>
                           {isAdmin && (
                             <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
@@ -248,12 +258,14 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
 
                     <div className="space-y-1 mb-3">
                       <div className="flex justify-between py-1 text-slate-600 dark:text-slate-300">
-                        <span>Tổng XP:</span>
+                        <span>{language === 'vi' ? 'Tổng XP:' : 'Total XP:'}</span>
                         <span className="font-bold text-emerald-600">{state.totalXp.toLocaleString()} XP</span>
                       </div>
                       <div className="flex justify-between py-1 text-slate-600 dark:text-slate-300">
-                        <span>Chuỗi Streak:</span>
-                        <span className="font-bold text-amber-500">{state.streak} ngày</span>
+                        <span>{language === 'vi' ? 'Chuỗi Streak:' : 'Streak:'}</span>
+                        <span className="font-bold text-amber-500">
+                          {state.streak} {language === 'vi' ? 'ngày' : 'days'}
+                        </span>
                       </div>
                     </div>
 
@@ -267,22 +279,30 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                         className="w-full flex items-center justify-center gap-2 py-2 mb-2 bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-700 dark:text-amber-300 hover:from-amber-500/20 hover:to-orange-500/20 border border-amber-300/60 dark:border-amber-700/60 rounded-xl font-bold transition-all cursor-pointer text-xs shadow-xs"
                       >
                         <Shield className="w-3.5 h-3.5 text-amber-500" />
-                        <span>Bảng Quản Trị Admin</span>
+                        <span>{language === 'vi' ? 'Bảng Quản Trị Admin' : 'Admin Dashboard'}</span>
                       </button>
                     )}
 
                     <button
                       onClick={() => {
-                        if (confirm('Bạn có chắc chắn muốn đặt lại toàn bộ điểm XP, chuỗi Streak và tiến độ bài học của tài khoản này về ban đầu (0 XP, Streak 1 ngày)?')) {
+                        const msg =
+                          language === 'vi'
+                            ? 'Bạn có chắc chắn muốn đặt lại toàn bộ điểm XP, chuỗi Streak và tiến độ bài học của tài khoản này về ban đầu (0 XP, Streak 1 ngày)?'
+                            : 'Are you sure you want to reset all XP, streak, and lesson progress for this account back to zero (0 XP, 1-day streak)?';
+                        if (confirm(msg)) {
                           resetAccountProgress();
                           setAccountMenuOpen(false);
                         }
                       }}
                       className="w-full flex items-center justify-center gap-2 py-1.5 mb-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-xl font-medium transition-colors cursor-pointer text-xs"
-                      title="Đặt lại tiến độ về 0 nếu tài khoản này từng bị lưu chéo từ tài khoản khác"
+                      title={
+                        language === 'vi'
+                          ? 'Đặt lại tiến độ về 0 cho tài khoản này'
+                          : 'Reset learning progress back to 0 for this account'
+                      }
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Đặt lại tiến độ tài khoản</span>
+                      <span>{language === 'vi' ? 'Đặt lại tiến độ tài khoản' : 'Reset Account Progress'}</span>
                     </button>
 
                     <button
@@ -293,7 +313,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
                       className="w-full flex items-center justify-center gap-2 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl font-semibold transition-colors cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>Đăng xuất</span>
+                      <span>{language === 'vi' ? 'Đăng xuất' : 'Log out'}</span>
                     </button>
                   </div>
                 )}
@@ -306,27 +326,33 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
         <div className="flex md:hidden items-center justify-around border-t border-slate-100 dark:border-slate-800/80 px-2 py-1.5 bg-slate-50/50 dark:bg-slate-900/50 text-xs font-semibold">
           <button
             onClick={() => onNavigate('home')}
-            className={`px-3 py-1 rounded-lg ${currentView === 'home' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg ${currentView === 'home' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
           >
-            Trang chủ
+            {language === 'vi' ? 'Trang chủ' : 'Home'}
           </button>
           <button
             onClick={() => onNavigate('path')}
-            className={`px-3 py-1 rounded-lg ${currentView === 'path' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg ${currentView === 'path' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
           >
-            Lộ trình
+            {language === 'vi' ? 'Lộ trình' : 'Path'}
+          </button>
+          <button
+            onClick={() => onNavigate('reading')}
+            className={`px-2.5 py-1 rounded-lg ${currentView === 'reading' ? 'text-indigo-600 font-bold' : 'text-slate-500'}`}
+          >
+            {language === 'vi' ? 'Đọc hiểu' : 'Reading'}
           </button>
           <button
             onClick={() => onNavigate('review')}
-            className={`px-3 py-1 rounded-lg ${currentView === 'review' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg ${currentView === 'review' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
           >
-            Ôn tập
+            {language === 'vi' ? 'Ôn tập' : 'Review'}
           </button>
           <button
             onClick={() => onNavigate('history')}
-            className={`px-3 py-1 rounded-lg ${currentView === 'history' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
+            className={`px-2.5 py-1 rounded-lg ${currentView === 'history' ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}
           >
-            Lịch sử
+            {language === 'vi' ? 'Lịch sử' : 'History'}
           </button>
           {isAdmin && (
             <button

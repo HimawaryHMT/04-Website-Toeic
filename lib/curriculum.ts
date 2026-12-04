@@ -13,6 +13,7 @@ export const TREE_STAGES: TreeStage[] = [
     nameVi: 'Hạt giống',
     thresholdXp: 0,
     description: 'Bắt đầu hành trình gieo mầm tri thức tiếng Anh.',
+    descriptionEn: 'Begin planting the seeds of your English mastery.',
   },
   {
     stage: 2,
@@ -20,6 +21,7 @@ export const TREE_STAGES: TreeStage[] = [
     nameVi: 'Nảy mầm',
     thresholdXp: 1500,
     description: 'Mầm cây đầu tiên xuất hiện qua từng bài học hoàn thành.',
+    descriptionEn: 'Your first sprouts emerge with every completed lesson.',
   },
   {
     stage: 3,
@@ -27,6 +29,7 @@ export const TREE_STAGES: TreeStage[] = [
     nameVi: 'Phát triển thân',
     thresholdXp: 3500,
     description: 'Thân cây vươn cao vững chãi cùng nền tảng ngữ pháp vững chắc.',
+    descriptionEn: 'A sturdy trunk rises on a solid grammar foundation.',
   },
   {
     stage: 4,
@@ -34,6 +37,7 @@ export const TREE_STAGES: TreeStage[] = [
     nameVi: 'Phân cành',
     thresholdXp: 6500,
     description: 'Các nhánh tri thức vươn rộng ra các chủ đề học thuật.',
+    descriptionEn: 'Branches of knowledge stretch into academic topics.',
   },
   {
     stage: 5,
@@ -41,6 +45,7 @@ export const TREE_STAGES: TreeStage[] = [
     nameVi: 'Ra lá',
     thresholdXp: 10500,
     description: 'Tán lá sum sê, vốn từ vựng phong phú tự tin giao tiếp.',
+    descriptionEn: 'Lush foliage flourishes with a rich, confident vocabulary.',
   },
   {
     stage: 6,
@@ -48,6 +53,7 @@ export const TREE_STAGES: TreeStage[] = [
     nameVi: 'Kết trái',
     thresholdXp: 16000,
     description: 'Trái ngọt thành quả! Đạt mốc thành thạo chuẩn CEFR & IELTS.',
+    descriptionEn: 'Sweet harvest! Reach full CEFR & IELTS proficiency.',
   },
 ];
 
@@ -75,9 +81,11 @@ export function getTreeStageInfo(xp: number) {
     nameVi: current.nameVi,
     nameEn: current.name,
     description: current.description,
+    descriptionEn: current.descriptionEn || current.description,
     percentage,
     xpNeeded,
     nextStageNameVi: next ? next.nameVi : 'Đỉnh cao',
+    nextStageNameEn: next ? next.name : 'Peak Mastery',
   };
 }
 
@@ -145,11 +153,18 @@ export function getVocabDeck(id: string): VocabDeck | undefined {
   return vocabDecks.find((d) => d.id === id);
 }
 
-export const CEFR_LEVELS: { id: CEFRLevel; title: string; subtitle: string; accent: string }[] = [
-  { id: 'A1', title: 'Trình độ Căn bản', subtitle: 'Nền tảng câu tiếng Anh', accent: 'mint' },
-  { id: 'A2', title: 'Trình độ Sơ cấp', subtitle: 'Các cấu trúc thông dụng', accent: 'yellow' },
-  { id: 'B1', title: 'Trình độ Trung cấp', subtitle: 'Mở rộng và liên kết câu', accent: 'blue' },
-  { id: 'B2', title: 'Trình độ Trung cao cấp', subtitle: 'Mệnh đề và sắc thái', accent: 'coral' },
-  { id: 'C1', title: 'Trình độ Cao cấp', subtitle: 'Diễn đạt học thuật', accent: 'mint' },
-  { id: 'C2', title: 'Trình độ Thành thạo', subtitle: 'Phối hợp cấu trúc linh hoạt', accent: 'yellow' },
+export const CEFR_LEVELS: {
+  id: CEFRLevel;
+  title: string;
+  titleEn: string;
+  subtitle: string;
+  subtitleEn: string;
+  accent: string;
+}[] = [
+  { id: 'A1', title: 'Trình độ Căn bản', titleEn: 'Beginner Level', subtitle: 'Nền tảng câu tiếng Anh', subtitleEn: 'Core English sentence basics', accent: 'mint' },
+  { id: 'A2', title: 'Trình độ Sơ cấp', titleEn: 'Elementary Level', subtitle: 'Các cấu trúc thông dụng', subtitleEn: 'Everyday structures & patterns', accent: 'yellow' },
+  { id: 'B1', title: 'Trình độ Trung cấp', titleEn: 'Intermediate Level', subtitle: 'Mở rộng và liên kết câu', subtitleEn: 'Expanding & connecting ideas', accent: 'blue' },
+  { id: 'B2', title: 'Trình độ Trung cao cấp', titleEn: 'Upper-Intermediate Level', subtitle: 'Mệnh đề và sắc thái', subtitleEn: 'Complex clauses & nuance', accent: 'coral' },
+  { id: 'C1', title: 'Trình độ Cao cấp', titleEn: 'Advanced Level', subtitle: 'Diễn đạt học thuật', subtitleEn: 'Academic & precise expression', accent: 'mint' },
+  { id: 'C2', title: 'Trình độ Thành thạo', titleEn: 'Proficiency Level', subtitle: 'Phối hợp cấu trúc linh hoạt', subtitleEn: 'Mastery & stylistic flexibility', accent: 'yellow' },
 ];

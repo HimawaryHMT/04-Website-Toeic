@@ -41,9 +41,10 @@ import {
 import { useLearning } from '@/lib/store';
 import { UserProfile } from '@/lib/types';
 import { TREE_STAGES, getTreeStageInfo } from '@/lib/curriculum';
+import { useI18n } from '@/lib/i18n';
 
 interface AdminDashboardProps {
-  onNavigate?: (view: 'home' | 'path' | 'review' | 'history' | 'admin') => void;
+  onNavigate?: (view: 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin') => void;
 }
 
 export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
@@ -55,6 +56,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     deleteUserAccount,
     signOut,
   } = useLearning();
+  const { isEn, t } = useI18n();
 
   // Navigation & View State
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -119,7 +121,13 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       const data = await fetchAdminUsers();
       setUsersList(data);
     } catch {
-      showToast('Không thể kết nối danh sách người dùng từ cơ sở dữ liệu.', 'error');
+      showToast(
+        t(
+          'Không thể kết nối danh sách người dùng từ cơ sở dữ liệu.',
+          'Unable to load the user list from the database.'
+        ),
+        'error'
+      );
     } finally {
       setLoading(false);
     }
@@ -190,19 +198,34 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleToggleStatus = (targetUser: UserProfile) => {
     setActiveActionMenuId(null);
     if (targetUser.email === 'admin@gmail.com' && targetUser.accountStatus === 'active') {
-      showToast('Không thể khóa tài khoản Super Admin!', 'error');
+      showToast(
+        t('Không thể khóa tài khoản Super Admin!', 'Cannot lock the Super Admin account!'),
+        'error'
+      );
       return;
     }
 
     const nextStatus = targetUser.accountStatus === 'active' ? 'disabled' : 'active';
     setConfirmDialog({
       isOpen: true,
-      title: nextStatus === 'disabled' ? 'Khóa tài khoản học viên' : 'Kích hoạt lại tài khoản',
+      title:
+        nextStatus === 'disabled'
+          ? t('Khóa tài khoản học viên', 'Lock Learner Account')
+          : t('Kích hoạt lại tài khoản', 'Reactivate Account'),
       description:
         nextStatus === 'disabled'
-          ? `Bạn có chắc chắn muốn khóa tài khoản "${targetUser.displayName}" (${targetUser.email})? Người dùng sẽ không thể đăng nhập vào ứng dụng cho đến khi được mở lại.`
-          : `Bạn có muốn mở khóa cho tài khoản "${targetUser.displayName}" (${targetUser.email})?`,
-      confirmText: nextStatus === 'disabled' ? 'Khóa tài khoản' : 'Mở khóa ngay',
+          ? t(
+              `Bạn có chắc chắn muốn khóa tài khoản "${targetUser.displayName}" (${targetUser.email})? Người dùng sẽ không thể đăng nhập vào ứng dụng cho đến khi được mở lại.`,
+              `Are you sure you want to lock "${targetUser.displayName}" (${targetUser.email})? The user will not be able to sign in until unlocked.`
+            )
+          : t(
+              `Bạn có muốn mở khóa cho tài khoản "${targetUser.displayName}" (${targetUser.email})?`,
+              `Do you want to unlock "${targetUser.displayName}" (${targetUser.email})?`
+            ),
+      confirmText:
+        nextStatus === 'disabled'
+          ? t('Khóa tài khoản', 'Lock Account')
+          : t('Mở khóa ngay', 'Unlock Now'),
       isDangerous: nextStatus === 'disabled',
       onConfirm: async () => {
         const ok = await updateUserStatus(targetUser.id, nextStatus);
@@ -215,11 +238,14 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           }
           showToast(
             nextStatus === 'disabled'
-              ? `Đã khóa tài khoản ${targetUser.email}`
-              : `Đã mở khóa tài khoản ${targetUser.email}`
+              ? t(`Đã khóa tài khoản ${targetUser.email}`, `Locked account ${targetUser.email}`)
+              : t(`Đã mở khóa tài khoản ${targetUser.email}`, `Unlocked account ${targetUser.email}`)
           );
         } else {
-          showToast('Có lỗi xảy ra khi cập nhật trạng thái.', 'error');
+          showToast(
+            t('Có lỗi xảy ra khi cập nhật trạng thái.', 'An error occurred while updating account status.'),
+            'error'
+          );
         }
       },
     });
@@ -228,19 +254,34 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleToggleRole = (targetUser: UserProfile) => {
     setActiveActionMenuId(null);
     if (targetUser.email === 'admin@gmail.com' && targetUser.role === 'admin') {
-      showToast('Không thể hạ quyền tài khoản Super Admin!', 'error');
+      showToast(
+        t('Không thể hạ quyền tài khoản Super Admin!', 'Cannot demote the Super Admin account!'),
+        'error'
+      );
       return;
     }
 
     const nextRole = targetUser.role === 'admin' ? 'user' : 'admin';
     setConfirmDialog({
       isOpen: true,
-      title: nextRole === 'admin' ? 'Thăng hạng Quản trị viên' : 'Hạ quyền người dùng',
+      title:
+        nextRole === 'admin'
+          ? t('Thăng hạng Quản trị viên', 'Promote to Admin')
+          : t('Hạ quyền người dùng', 'Demote to User'),
       description:
         nextRole === 'admin'
-          ? `Cấp quyền ADMIN cho học viên "${targetUser.displayName}" (${targetUser.email})? Tài khoản này sẽ có quyền xem toàn bộ hệ thống và quản trị các học viên khác.`
-          : `Hạ quyền Quản trị viên của "${targetUser.displayName}" xuống quyền User thông thường?`,
-      confirmText: nextRole === 'admin' ? 'Xác nhận cấp quyền' : 'Hạ quyền',
+          ? t(
+              `Cấp quyền ADMIN cho học viên "${targetUser.displayName}" (${targetUser.email})? Tài khoản này sẽ có quyền xem toàn bộ hệ thống và quản trị các học viên khác.`,
+              `Grant ADMIN privileges to "${targetUser.displayName}" (${targetUser.email})? This account will be able to view the entire system and manage other learners.`
+            )
+          : t(
+              `Hạ quyền Quản trị viên của "${targetUser.displayName}" xuống quyền User thông thường?`,
+              `Demote "${targetUser.displayName}" from Admin to a standard User role?`
+            ),
+      confirmText:
+        nextRole === 'admin'
+          ? t('Xác nhận cấp quyền', 'Confirm Promotion')
+          : t('Hạ quyền', 'Demote'),
       isDangerous: nextRole === 'user',
       onConfirm: async () => {
         const ok = await updateUserRole(targetUser.id, nextRole);
@@ -251,9 +292,17 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           if (detailUser?.id === targetUser.id) {
             setDetailUser({ ...detailUser, role: nextRole });
           }
-          showToast(`Đã cập nhật vai trò: ${nextRole.toUpperCase()}`);
+          showToast(
+            t(
+              `Đã cập nhật vai trò: ${nextRole.toUpperCase()}`,
+              `Role updated: ${nextRole.toUpperCase()}`
+            )
+          );
         } else {
-          showToast('Có lỗi xảy ra khi cập nhật vai trò.', 'error');
+          showToast(
+            t('Có lỗi xảy ra khi cập nhật vai trò.', 'An error occurred while updating role.'),
+            'error'
+          );
         }
       },
     });
@@ -262,24 +311,38 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeleteUser = (targetUser: UserProfile) => {
     setActiveActionMenuId(null);
     if (targetUser.email === 'admin@gmail.com') {
-      showToast('Không thể xóa tài khoản Super Admin!', 'error');
+      showToast(
+        t('Không thể xóa tài khoản Super Admin!', 'Cannot delete the Super Admin account!'),
+        'error'
+      );
       return;
     }
 
     setConfirmDialog({
       isOpen: true,
-      title: 'Xóa vĩnh viễn tài khoản',
-      description: `HÀNH ĐỘNG KHÔNG THỂ HOÀN TÁC: Toàn bộ tiến trình học, điểm XP, chuỗi Streak và lịch sử làm bài của "${targetUser.displayName}" (${targetUser.email}) sẽ bị xóa hoàn toàn khỏi cơ sở dữ liệu.`,
-      confirmText: 'Xác nhận xóa tài khoản',
+      title: t('Xóa vĩnh viễn tài khoản', 'Permanently Delete Account'),
+      description: t(
+        `HÀNH ĐỘNG KHÔNG THỂ HOÀN TÁC: Toàn bộ tiến trình học, điểm XP, chuỗi Streak và lịch sử làm bài của "${targetUser.displayName}" (${targetUser.email}) sẽ bị xóa hoàn toàn khỏi cơ sở dữ liệu.`,
+        `THIS ACTION CANNOT BE UNDONE: All learning progress, XP, streak, and quiz history for "${targetUser.displayName}" (${targetUser.email}) will be permanently deleted from the database.`
+      ),
+      confirmText: t('Xác nhận xóa tài khoản', 'Delete Account'),
       isDangerous: true,
       onConfirm: async () => {
         const ok = await deleteUserAccount(targetUser.id);
         if (ok) {
           setUsersList((prev) => prev.filter((u) => u.id !== targetUser.id));
           if (detailUser?.id === targetUser.id) setDetailUser(null);
-          showToast(`Đã xóa vĩnh viễn tài khoản ${targetUser.email}`);
+          showToast(
+            t(
+              `Đã xóa vĩnh viễn tài khoản ${targetUser.email}`,
+              `Permanently deleted account ${targetUser.email}`
+            )
+          );
         } else {
-          showToast('Có lỗi xảy ra khi xóa tài khoản.', 'error');
+          showToast(
+            t('Có lỗi xảy ra khi xóa tài khoản.', 'An error occurred while deleting the account.'),
+            'error'
+          );
         }
       },
     });
@@ -288,7 +351,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   // Export to CSV with UTF-8 BOM
   const handleExportCSV = () => {
     try {
-      const headers = ['Mã ID', 'Họ tên', 'Email', 'Vai trò', 'Trạng thái', 'Tổng XP', 'Cây Tri Thức', 'Bài học xong', 'Lượt thi', 'Ngày tạo'];
+      const headers = isEn
+        ? ['ID', 'Name', 'Email', 'Role', 'Status', 'Total XP', 'Knowledge Tree', 'Completed Lessons', 'Quiz Attempts', 'Created At']
+        : ['Mã ID', 'Họ tên', 'Email', 'Vai trò', 'Trạng thái', 'Tổng XP', 'Cây Tri Thức', 'Bài học xong', 'Lượt thi', 'Ngày tạo'];
       const rows = usersList.map((u) => [
         `"${u.id}"`,
         `"${u.displayName.replace(/"/g, '""')}"`,
@@ -296,7 +361,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         `"${u.role}"`,
         `"${u.accountStatus}"`,
         u.totalXp || 0,
-        `"Giai đoạn ${u.treeStage || 1}"`,
+        `"${isEn ? `Stage ${u.treeStage || 1}` : `Giai đoạn ${u.treeStage || 1}`}"`,
         u.completedLessonsCount || 0,
         u.attemptCount || 0,
         `"${new Date(u.createdAt).toISOString()}"`,
@@ -307,20 +372,39 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', `hmt-hoc-vien-${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute(
+        'download',
+        `${isEn ? 'hmt-learners' : 'hmt-hoc-vien'}-${new Date().toISOString().split('T')[0]}.csv`
+      );
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      showToast('Đã xuất tệp CSV danh sách học viên thành công!');
+      showToast(
+        t('Đã xuất tệp CSV danh sách học viên thành công!', 'Exported learner list CSV successfully!')
+      );
     } catch {
-      showToast('Có lỗi khi tạo tệp CSV xuất dữ liệu.', 'error');
+      showToast(
+        t('Có lỗi khi tạo tệp CSV xuất dữ liệu.', 'An error occurred while exporting the CSV file.'),
+        'error'
+      );
     }
   };
 
   // Helper Stage Name
   const getStageTitle = (stageNum: number = 1) => {
     const found = TREE_STAGES.find((s) => s.stage === stageNum);
+    if (isEn) {
+      return found ? `${found.name} (Stage ${found.stage})` : `Stage ${stageNum}`;
+    }
     return found ? `${found.nameVi} (${found.name})` : `Giai đoạn ${stageNum}`;
+  };
+
+  const getRowStageLabel = (stageNum: number = 1) => {
+    const found = TREE_STAGES.find((s) => s.stage === stageNum);
+    if (isEn) {
+      return found ? found.name : `Stage ${stageNum}`;
+    }
+    return `Giai đoạn ${stageNum}`;
   };
 
   return (
@@ -373,7 +457,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           <button
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            title={isSidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            title={isSidebarCollapsed ? t('Mở rộng sidebar', 'Expand sidebar') : t('Thu gọn sidebar', 'Collapse sidebar')}
           >
             {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
@@ -385,18 +469,18 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           <div>
             {!isSidebarCollapsed && (
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-2 block">
-                Bảng điều khiển
+                {t('Bảng điều khiển', 'Dashboard')}
               </span>
             )}
             <nav className="space-y-1">
               <div
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shadow-xs"
-                title="Bảng điều khiển quản trị"
+                title={t('Bảng điều khiển quản trị', 'Admin Dashboard')}
               >
                 <LayoutDashboard className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && (
                   <div className="flex items-center justify-between w-full">
-                    <span>Bảng điều khiển</span>
+                    <span>{t('Bảng điều khiển', 'Dashboard')}</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200/60 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">
                       {usersList.length}
                     </span>
@@ -410,7 +494,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           <div>
             {!isSidebarCollapsed && (
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-2 block">
-                Phím tắt
+                {t('Phím tắt', 'Shortcuts')}
               </span>
             )}
             <nav className="space-y-1">
@@ -418,10 +502,10 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 <button
                   onClick={() => onNavigate('home')}
                   className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
-                  title="Về cổng học viên"
+                  title={t('Về cổng học viên', 'Back to Learner Portal')}
                 >
                   <GraduationCap className="w-4 h-4 shrink-0" />
-                  {!isSidebarCollapsed && <span>Về cổng học viên</span>}
+                  {!isSidebarCollapsed && <span>{t('Về cổng học viên', 'Back to Learner Portal')}</span>}
                 </button>
               )}
             </nav>
@@ -458,24 +542,24 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           <div className="flex md:hidden items-center gap-2">
             <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span className="text-xs font-bold text-slate-900 dark:text-white">
-              Bảng Quản Trị
+              {t('Bảng Quản Trị', 'Admin Panel')}
             </span>
           </div>
 
           {/* Desktop Breadcrumbs & Status */}
           <div className="hidden md:flex items-center gap-3">
             <div className="flex items-center gap-2 text-xs text-slate-400">
-              <span className="hover:text-slate-600 dark:hover:text-slate-300">Quản trị</span>
+              <span className="hover:text-slate-600 dark:hover:text-slate-300">{t('Quản trị', 'Admin')}</span>
               <span>/</span>
               <span className="font-semibold text-slate-900 dark:text-white">
-                Bảng điều khiển hệ thống
+                {t('Bảng điều khiển hệ thống', 'System Dashboard')}
               </span>
             </div>
 
             {/* Cloud Status Pill */}
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Supabase Cloud: Đã kết nối</span>
+              <span>{t('Supabase Cloud: Đã kết nối', 'Supabase Cloud: Connected')}</span>
             </div>
           </div>
 
@@ -484,20 +568,20 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <button
               onClick={handleExportCSV}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
-              title="Xuất dữ liệu người dùng ra file CSV"
+              title={t('Xuất dữ liệu người dùng ra file CSV', 'Export user data to CSV')}
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span className="hidden sm:inline">Xuất CSV</span>
+              <span className="hidden sm:inline">{t('Xuất CSV', 'Export CSV')}</span>
             </button>
 
             <button
               onClick={loadUsers}
               disabled={loading}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors shadow-xs shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
-              title="Tải lại dữ liệu"
+              title={t('Tải lại dữ liệu', 'Refresh data')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Làm mới</span>
+              <span className="hidden sm:inline">{t('Làm mới', 'Refresh')}</span>
             </button>
           </div>
         </header>
@@ -507,10 +591,13 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           {/* Welcome Banner */}
           <div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              Bảng Điều Khiển Quản Trị
+              {t('Bảng Điều Khiển Quản Trị', 'Admin Dashboard')}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Theo dõi toàn diện chỉ số hoạt động, hiệu quả học tập và quản trị học viên thời gian thực.
+              {t(
+                'Theo dõi toàn diện chỉ số hoạt động, hiệu quả học tập và quản trị học viên thời gian thực.',
+                'Monitor real-time activity metrics, learning effectiveness, and learner accounts.'
+              )}
             </p>
           </div>
 
@@ -520,7 +607,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
               <div className="flex items-center justify-between text-slate-500 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Tổng học viên
+                  {t('Tổng học viên', 'Total Learners')}
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                   <Users className="w-4 h-4" />
@@ -531,7 +618,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
               <div className="flex items-center gap-1.5 mt-2 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>+100% người dùng thực tế</span>
+                <span>{t('+100% người dùng thực tế', '+100% verified learners')}</span>
               </div>
             </div>
 
@@ -539,7 +626,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
               <div className="flex items-center justify-between text-slate-500 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Khả dụng (Active)
+                  {t('Khả dụng (Active)', 'Active Accounts')}
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <UserCheck className="w-4 h-4" />
@@ -553,7 +640,10 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
               <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-400">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span>{metrics.disabled} tài khoản bị khóa</span>
+                <span>
+                  {metrics.disabled}{' '}
+                  {t('tài khoản bị khóa', metrics.disabled === 1 ? 'locked account' : 'locked accounts')}
+                </span>
               </div>
             </div>
 
@@ -561,7 +651,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
               <div className="flex items-center justify-between text-slate-500 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Tổng điểm XP tích lũy
+                  {t('Tổng điểm XP tích lũy', 'Total XP Earned')}
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                   <Zap className="w-4 h-4" />
@@ -573,7 +663,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
               <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-400">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Trung bình {metrics.avgXp.toLocaleString()} XP/học viên</span>
+                <span>
+                  {t(
+                    `Trung bình ${metrics.avgXp.toLocaleString()} XP/học viên`,
+                    `Avg ${metrics.avgXp.toLocaleString()} XP/learner`
+                  )}
+                </span>
               </div>
             </div>
 
@@ -581,7 +676,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all">
               <div className="flex items-center justify-between text-slate-500 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Lượt thi hoàn thành
+                  {t('Lượt thi hoàn thành', 'Completed Quizzes')}
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                   <Award className="w-4 h-4" />
@@ -589,11 +684,13 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
               <div className="text-2xl sm:text-3xl font-extrabold text-purple-500 tracking-tight">
                 {metrics.totalAttempts.toLocaleString()}
-                <span className="text-sm font-semibold text-slate-400 ml-1.5">lượt</span>
+                <span className="text-sm font-semibold text-slate-400 ml-1.5">
+                  {t('lượt', metrics.totalAttempts === 1 ? 'attempt' : 'attempts')}
+                </span>
               </div>
               <div className="flex items-center gap-1.5 mt-2 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>Tỷ lệ đạt chuẩn 80%+ đạt 92.4%</span>
+                <span>{t('Tỷ lệ đạt chuẩn 80%+ đạt 92.4%', '92.4% achieve 80%+ passing score')}</span>
               </div>
             </div>
           </div>
@@ -603,10 +700,13 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Bảng Quản Trị Học Viên
+                    {t('Bảng Quản Trị Học Viên', 'Learner Management')}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Tra cứu, thay đổi vai trò, cấp quyền quản trị và quản lý trạng thái tài khoản.
+                    {t(
+                      'Tra cứu, thay đổi vai trò, cấp quyền quản trị và quản lý trạng thái tài khoản.',
+                      'Search, change roles, grant admin privileges, and manage account status.'
+                    )}
                   </p>
                 </div>
 
@@ -617,7 +717,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Tìm email, họ tên..."
+                      placeholder={t('Tìm email, họ tên...', 'Search email or name...')}
                       value={searchTerm}
                       onChange={(e) => {
                         setSearchTerm(e.target.value);
@@ -644,9 +744,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                     }}
                     className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   >
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="active">Đang hoạt động</option>
-                    <option value="disabled">Đã bị khóa</option>
+                    <option value="all">{t('Tất cả trạng thái', 'All statuses')}</option>
+                    <option value="active">{t('Đang hoạt động', 'Active')}</option>
+                    <option value="disabled">{t('Đã bị khóa', 'Locked')}</option>
                   </select>
 
                   {/* Role Filter */}
@@ -658,7 +758,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                     }}
                     className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   >
-                    <option value="all">Tất cả vai trò</option>
+                    <option value="all">{t('Tất cả vai trò', 'All roles')}</option>
                     <option value="user">User</option>
                     <option value="admin">Admin</option>
                   </select>
@@ -669,10 +769,10 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                     onChange={(e) => setSortBy(e.target.value as any)}
                     className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   >
-                    <option value="newest">Mới nhất</option>
-                    <option value="xp-high">Điểm XP cao nhất</option>
-                    <option value="oldest">Cũ nhất</option>
-                    <option value="name-az">Tên A-Z</option>
+                    <option value="newest">{t('Mới nhất', 'Newest')}</option>
+                    <option value="xp-high">{t('Điểm XP cao nhất', 'Highest XP')}</option>
+                    <option value="oldest">{t('Cũ nhất', 'Oldest')}</option>
+                    <option value="name-az">{t('Tên A-Z', 'Name A-Z')}</option>
                   </select>
                 </div>
               </div>
@@ -682,14 +782,25 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 <div className="flex items-center justify-between p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs text-emerald-800 dark:text-emerald-200 animate-fade-in">
                   <div className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-emerald-600" />
-                    <span>Đã chọn <strong>{selectedUserIds.size}</strong> tài khoản</span>
+                    <span>
+                      {isEn ? (
+                        <>
+                          Selected <strong>{selectedUserIds.size}</strong>{' '}
+                          {selectedUserIds.size === 1 ? 'account' : 'accounts'}
+                        </>
+                      ) : (
+                        <>
+                          Đã chọn <strong>{selectedUserIds.size}</strong> tài khoản
+                        </>
+                      )}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setSelectedUserIds(new Set())}
                       className="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                     >
-                      Bỏ chọn
+                      {t('Bỏ chọn', 'Clear selection')}
                     </button>
                   </div>
                 </div>
@@ -712,12 +823,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                             className="rounded border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                           />
                         </th>
-                        <th className="py-3.5 px-4">Học viên</th>
-                        <th className="py-3.5 px-4">Vai trò</th>
-                        <th className="py-3.5 px-4">Trạng thái</th>
-                        <th className="py-3.5 px-4">Cây tri thức / XP</th>
-                        <th className="py-3.5 px-4">Ngày tạo</th>
-                        <th className="py-3.5 px-4 text-right">Thao tác</th>
+                        <th className="py-3.5 px-4">{t('Học viên', 'Learner')}</th>
+                        <th className="py-3.5 px-4">{t('Vai trò', 'Role')}</th>
+                        <th className="py-3.5 px-4">{t('Trạng thái', 'Status')}</th>
+                        <th className="py-3.5 px-4">{t('Cây tri thức / XP', 'Knowledge Tree / XP')}</th>
+                        <th className="py-3.5 px-4">{t('Ngày tạo', 'Created')}</th>
+                        <th className="py-3.5 px-4 text-right">{t('Thao tác', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -725,15 +836,27 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                         <tr>
                           <td colSpan={7} className="py-16 text-center text-slate-400">
                             <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
-                            <span>Đang truy vấn dữ liệu học viên từ Supabase...</span>
+                            <span>
+                              {t(
+                                'Đang truy vấn dữ liệu học viên từ Supabase...',
+                                'Loading learner data from Supabase...'
+                              )}
+                            </span>
                           </td>
                         </tr>
                       ) : paginatedUsers.length === 0 ? (
                         <tr>
                           <td colSpan={7} className="py-16 text-center text-slate-400">
                             <Users className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-                            <p className="font-semibold">Không tìm thấy người học phù hợp</p>
-                            <p className="text-[11px] mt-1">Hãy thử xóa bộ lọc tìm kiếm để xem toàn bộ danh sách.</p>
+                            <p className="font-semibold">
+                              {t('Không tìm thấy người học phù hợp', 'No matching learners found')}
+                            </p>
+                            <p className="text-[11px] mt-1">
+                              {t(
+                                'Hãy thử xóa bộ lọc tìm kiếm để xem toàn bộ danh sách.',
+                                'Try clearing your search filters to view the full list.'
+                              )}
+                            </p>
                           </td>
                         </tr>
                       ) : (
@@ -768,7 +891,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                       <span className="truncate">{u.displayName}</span>
                                       {isCurrent && (
                                         <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                                          Bạn
+                                          {t('Bạn', 'You')}
                                         </span>
                                       )}
                                     </div>
@@ -796,12 +919,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                 {u.accountStatus === 'active' ? (
                                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                    Hoạt động
+                                    {t('Hoạt động', 'Active')}
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300">
                                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                                    Đã khóa
+                                    {t('Đã khóa', 'Locked')}
                                   </span>
                                 )}
                               </td>
@@ -813,7 +936,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                     <span className="font-bold text-slate-900 dark:text-white">
                                       {(u.totalXp || 0).toLocaleString()} XP
                                     </span>
-                                    <span className="text-[10px] text-slate-400">Giai đoạn {u.treeStage || 1}</span>
+                                    <span className="text-[10px] text-slate-400">
+                                      {getRowStageLabel(u.treeStage || 1)}
+                                    </span>
                                   </div>
                                   <div className="w-32 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                     <div
@@ -828,7 +953,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
 
                               {/* Created At */}
                               <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
-                                {new Date(u.createdAt).toLocaleDateString('vi-VN')}
+                                {new Date(u.createdAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN')}
                               </td>
 
                               {/* Actions Dropdown (shadcn menu style) */}
@@ -838,7 +963,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                     setActiveActionMenuId(activeActionMenuId === u.id ? null : u.id)
                                   }
                                   className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                  title="Thao tác"
+                                  title={t('Thao tác', 'Actions')}
                                 >
                                   <MoreHorizontal className="w-4 h-4" />
                                 </button>
@@ -857,7 +982,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                       className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                                     >
                                       <Eye className="w-3.5 h-3.5 text-slate-400" />
-                                      <span>Xem chi tiết</span>
+                                      <span>{t('Xem chi tiết', 'View details')}</span>
                                     </button>
 
                                     <button
@@ -872,12 +997,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                       {u.accountStatus === 'active' ? (
                                         <>
                                           <Lock className="w-3.5 h-3.5" />
-                                          <span>Khóa tài khoản</span>
+                                          <span>{t('Khóa tài khoản', 'Lock account')}</span>
                                         </>
                                       ) : (
                                         <>
                                           <Unlock className="w-3.5 h-3.5" />
-                                          <span>Mở khóa tài khoản</span>
+                                          <span>{t('Mở khóa tài khoản', 'Unlock account')}</span>
                                         </>
                                       )}
                                     </button>
@@ -888,7 +1013,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                       className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                       <Shield className="w-3.5 h-3.5" />
-                                      <span>{u.role === 'admin' ? 'Hạ quyền User' : 'Nâng thành Admin'}</span>
+                                      <span>
+                                        {u.role === 'admin'
+                                          ? t('Hạ quyền User', 'Demote to User')
+                                          : t('Nâng thành Admin', 'Promote to Admin')}
+                                      </span>
                                     </button>
 
                                     <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
@@ -899,7 +1028,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                       className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
-                                      <span>Xóa vĩnh viễn</span>
+                                      <span>{t('Xóa vĩnh viễn', 'Delete permanently')}</span>
                                     </button>
                                   </div>
                                 )}
@@ -916,15 +1045,31 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 <div className="py-3 px-4 sm:px-6 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
                   <div className="flex items-center gap-2">
                     <span>
-                      Hiển thị{' '}
-                      <strong>
-                        {filteredUsers.length === 0
-                          ? 0
-                          : (currentPage - 1) * pageSize + 1}
-                        -
-                        {Math.min(currentPage * pageSize, filteredUsers.length)}
-                      </strong>{' '}
-                      trên <strong>{filteredUsers.length}</strong> học viên
+                      {isEn ? (
+                        <>
+                          Showing{' '}
+                          <strong>
+                            {filteredUsers.length === 0
+                              ? 0
+                              : (currentPage - 1) * pageSize + 1}
+                            -
+                            {Math.min(currentPage * pageSize, filteredUsers.length)}
+                          </strong>{' '}
+                          of <strong>{filteredUsers.length}</strong> learners
+                        </>
+                      ) : (
+                        <>
+                          Hiển thị{' '}
+                          <strong>
+                            {filteredUsers.length === 0
+                              ? 0
+                              : (currentPage - 1) * pageSize + 1}
+                            -
+                            {Math.min(currentPage * pageSize, filteredUsers.length)}
+                          </strong>{' '}
+                          trên <strong>{filteredUsers.length}</strong> học viên
+                        </>
+                      )}
                     </span>
                     <span>•</span>
                     <select
@@ -935,9 +1080,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                       }}
                       className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs cursor-pointer"
                     >
-                      <option value={5}>5 dòng/trang</option>
-                      <option value={10}>10 dòng/trang</option>
-                      <option value={20}>20 dòng/trang</option>
+                      <option value={5}>{t('5 dòng/trang', '5 rows/page')}</option>
+                      <option value={10}>{t('10 dòng/trang', '10 rows/page')}</option>
+                      <option value={20}>{t('20 dòng/trang', '20 rows/page')}</option>
                     </select>
                   </div>
 
@@ -948,17 +1093,17 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                       disabled={currentPage === 1}
                       className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
-                      Trước
+                      {t('Trước', 'Previous')}
                     </button>
                     <span className="px-3 py-1 font-bold text-slate-900 dark:text-white">
-                      Trang {currentPage} / {totalPages}
+                      {t('Trang', 'Page')} {currentPage} / {totalPages}
                     </span>
                     <button
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                       disabled={currentPage === totalPages}
                       className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
-                      Sau
+                      {t('Sau', 'Next')}
                     </button>
                   </div>
                 </div>
@@ -970,35 +1115,50 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs">
               <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-emerald-500" />
-                <span>Hiệu Quả Học Tập Toàn Hệ Thống</span>
+                <span>{t('Hiệu Quả Học Tập Toàn Hệ Thống', 'System-Wide Learning Performance')}</span>
               </h3>
               <p className="text-xs text-slate-400 mb-6">
-                Đánh giá mức độ hoàn thành giáo trình ngữ pháp CEFR A1 - C2 và 31 bộ flashcard từ vựng.
+                {t(
+                  'Đánh giá mức độ hoàn thành giáo trình ngữ pháp CEFR A1 - C2 và 31 bộ flashcard từ vựng.',
+                  'Overview of CEFR A1–C2 grammar curriculum completion and 31 vocabulary flashcard decks.'
+                )}
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="text-xs font-semibold text-slate-400">Tỷ lệ hoàn thành trung bình</span>
+                  <span className="text-xs font-semibold text-slate-400">
+                    {t('Tỷ lệ hoàn thành trung bình', 'Average Completion Rate')}
+                  </span>
                   <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                     78.4%
                   </p>
-                  <span className="text-[11px] text-slate-400 mt-1 block">Tương đương 24 bài ngữ pháp/người</span>
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    {t('Tương đương 24 bài ngữ pháp/người', 'Equivalent to 24 grammar lessons/learner')}
+                  </span>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="text-xs font-semibold text-slate-400">Điểm kiểm tra trung bình</span>
+                  <span className="text-xs font-semibold text-slate-400">
+                    {t('Điểm kiểm tra trung bình', 'Average Quiz Score')}
+                  </span>
                   <p className="text-2xl font-black text-amber-500 mt-1">
                     86.5 / 100
                   </p>
-                  <span className="text-[11px] text-slate-400 mt-1 block">Đạt chuẩn đỗ mức 80%</span>
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    {t('Đạt chuẩn đỗ mức 80%', 'Exceeds the 80% passing benchmark')}
+                  </span>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span className="text-xs font-semibold text-slate-400">Chuỗi Streak trung bình</span>
+                  <span className="text-xs font-semibold text-slate-400">
+                    {t('Chuỗi Streak trung bình', 'Average Streak')}
+                  </span>
                   <p className="text-2xl font-black text-purple-500 mt-1">
-                    6.2 ngày
+                    6.2 {t('ngày', 'days')}
                   </p>
-                  <span className="text-[11px] text-slate-400 mt-1 block">Tỷ lệ duy trì thói quen cao</span>
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    {t('Tỷ lệ duy trì thói quen cao', 'Strong daily study consistency')}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1013,6 +1173,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <button
               onClick={() => setDetailUser(null)}
               className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label={t('Đóng', 'Close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -1039,7 +1200,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                     }`}
                   />
                   <span className="text-[11px] text-slate-500 capitalize">
-                    {detailUser.accountStatus === 'active' ? 'Tài khoản hoạt động' : 'Tài khoản bị khóa'}
+                    {detailUser.accountStatus === 'active'
+                      ? t('Tài khoản hoạt động', 'Active account')
+                      : t('Tài khoản bị khóa', 'Locked account')}
                   </span>
                 </div>
               </div>
@@ -1048,7 +1211,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             {/* Learning Stats Grid */}
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400 font-medium">Tổng điểm tích lũy</span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {t('Tổng điểm tích lũy', 'Total XP Earned')}
+                </span>
                 <p className="text-lg font-extrabold text-amber-500 flex items-center gap-1.5 mt-0.5">
                   <Zap className="w-4 h-4" />
                   {(detailUser.totalXp || 0).toLocaleString()} XP
@@ -1056,7 +1221,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400 font-medium">Cây tri thức</span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {t('Cây tri thức', 'Knowledge Tree')}
+                </span>
                 <p className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mt-0.5 truncate">
                   <Sparkles className="w-4 h-4 shrink-0" />
                   {getStageTitle(detailUser.treeStage)}
@@ -1064,18 +1231,24 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400 font-medium">Bài học hoàn thành</span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {t('Bài học hoàn thành', 'Completed Lessons')}
+                </span>
                 <p className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5 mt-0.5">
                   <BookOpen className="w-4 h-4 text-blue-500" />
-                  {detailUser.completedLessonsCount || 0} bài
+                  {detailUser.completedLessonsCount || 0}{' '}
+                  {t('bài', (detailUser.completedLessonsCount || 0) === 1 ? 'lesson' : 'lessons')}
                 </p>
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400 font-medium">Lượt làm bài quiz</span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {t('Lượt làm bài quiz', 'Quiz Attempts')}
+                </span>
                 <p className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5 mt-0.5">
                   <Award className="w-4 h-4 text-purple-500" />
-                  {detailUser.attemptCount || 0} lần
+                  {detailUser.attemptCount || 0}{' '}
+                  {t('lần', (detailUser.attemptCount || 0) === 1 ? 'attempt' : 'attempts')}
                 </p>
               </div>
             </div>
@@ -1083,18 +1256,18 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             {/* Metadata Information */}
             <div className="space-y-2 mb-6 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
               <div className="flex justify-between">
-                <span>Mã học viên (ID):</span>
+                <span>{t('Mã học viên (ID):', 'Learner ID:')}</span>
                 <span className="font-mono text-[10px] text-slate-500 truncate max-w-[200px]">
                   {detailUser.id}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>Ngày tạo tài khoản:</span>
-                <span>{new Date(detailUser.createdAt).toLocaleString('vi-VN')}</span>
+                <span>{t('Ngày tạo tài khoản:', 'Account created:')}</span>
+                <span>{new Date(detailUser.createdAt).toLocaleString(isEn ? 'en-US' : 'vi-VN')}</span>
               </div>
               {detailUser.birthDate && (
                 <div className="flex justify-between">
-                  <span>Ngày sinh:</span>
+                  <span>{t('Ngày sinh:', 'Date of birth:')}</span>
                   <span>{detailUser.birthDate}</span>
                 </div>
               )}
@@ -1115,7 +1288,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                     : 'bg-emerald-600 text-white hover:bg-emerald-700'
                 }`}
               >
-                {detailUser.accountStatus === 'active' ? 'Khóa tài khoản này' : 'Mở khóa tài khoản'}
+                {detailUser.accountStatus === 'active'
+                  ? t('Khóa tài khoản này', 'Lock this account')
+                  : t('Mở khóa tài khoản', 'Unlock account')}
               </button>
 
               <button
@@ -1127,7 +1302,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 disabled={detailUser.email === 'admin@gmail.com'}
                 className="py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs text-slate-700 dark:text-slate-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {detailUser.role === 'admin' ? 'Hạ quyền User' : 'Nâng thành Admin'}
+                {detailUser.role === 'admin'
+                  ? t('Hạ quyền User', 'Demote to User')
+                  : t('Nâng thành Admin', 'Promote to Admin')}
               </button>
             </div>
           </div>
@@ -1167,7 +1344,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 onClick={() => setConfirmDialog(null)}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
               >
-                Hủy bỏ
+                {t('Hủy bỏ', 'Cancel')}
               </button>
               <button
                 onClick={async () => {

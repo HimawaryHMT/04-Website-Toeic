@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 import { gameSound } from '@/components/games/GameSound';
 import { X, Volume2, Plus, Sparkles, Check } from 'lucide-react';
 
@@ -11,16 +12,17 @@ interface AddCustomWordModalProps {
 }
 
 const POS_OPTIONS = [
-  { value: 'n', label: 'n (Danh từ)' },
-  { value: 'v', label: 'v (Động từ)' },
-  { value: 'adj', label: 'adj (Tính từ)' },
-  { value: 'adv', label: 'adv (Trạng từ)' },
-  { value: 'phr', label: 'phr (Cụm từ/Idiom)' },
-  { value: 'prep', label: 'prep (Giới từ)' },
+  { value: 'n', labelVi: 'n (Danh từ)', labelEn: 'n (Noun)' },
+  { value: 'v', labelVi: 'v (Động từ)', labelEn: 'v (Verb)' },
+  { value: 'adj', labelVi: 'adj (Tính từ)', labelEn: 'adj (Adjective)' },
+  { value: 'adv', labelVi: 'adv (Trạng từ)', labelEn: 'adv (Adverb)' },
+  { value: 'phr', labelVi: 'phr (Cụm từ/Idiom)', labelEn: 'phr (Phrase/Idiom)' },
+  { value: 'prep', labelVi: 'prep (Giới từ)', labelEn: 'prep (Preposition)' },
 ];
 
 export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps) {
   const { addCustomWord, state } = useLearning();
+  const { t } = useI18n();
   const [term, setTerm] = useState('');
   const [pos, setPos] = useState('n');
   const [meaningVi, setMeaningVi] = useState('');
@@ -41,18 +43,23 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
     const cleanMeaning = meaningVi.trim();
 
     if (!cleanTerm) {
-      setErrorMsg('Vui lòng nhập từ vựng tiếng Anh!');
+      setErrorMsg(t('Vui lòng nhập từ vựng tiếng Anh!', 'Please enter an English word or phrase!'));
       return;
     }
     if (!cleanMeaning) {
-      setErrorMsg('Vui lòng nhập nghĩa tiếng Việt!');
+      setErrorMsg(t('Vui lòng nhập nghĩa tiếng Việt!', 'Please enter the meaning!'));
       return;
     }
 
     // Check if word already exists in notebook
     const existing = state.notebook[cleanTerm.toLowerCase()];
     if (existing) {
-      setErrorMsg(`Từ "${cleanTerm}" đã có trong sổ tay của bạn rồi!`);
+      setErrorMsg(
+        t(
+          `Từ "${cleanTerm}" đã có trong sổ tay của bạn rồi!`,
+          `"${cleanTerm}" is already in your notebook!`
+        )
+      );
       return;
     }
 
@@ -98,11 +105,14 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
           </div>
           <div>
             <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              Thêm Từ Vựng Mới
+              {t('Thêm Từ Vựng Mới', 'Add New Vocabulary')}
               <Sparkles className="w-4 h-4 text-amber-500 fill-amber-500" />
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Lưu vào sổ tay để ôn tập thẻ và chơi các trò chơi ghi nhớ từ vựng.
+              {t(
+                'Lưu vào sổ tay để ôn tập thẻ và chơi các trò chơi ghi nhớ từ vựng.',
+                'Save to your notebook to review with flashcards and play memory games.'
+              )}
             </p>
           </div>
         </div>
@@ -117,7 +127,8 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
           {/* Term Input */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              Từ tiếng Anh (Word / Phrase) <span className="text-rose-500">*</span>
+              {t('Từ tiếng Anh (Word / Phrase)', 'English Word / Phrase')}{' '}
+              <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <input
@@ -127,7 +138,10 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
                   setTerm(e.target.value);
                   setErrorMsg('');
                 }}
-                placeholder="Ví dụ: resilient, breakthrough, take off..."
+                placeholder={t(
+                  'Ví dụ: resilient, breakthrough, take off...',
+                  'e.g. resilient, breakthrough, take off...'
+                )}
                 className="w-full px-4 py-3 pr-12 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
                 autoFocus
               />
@@ -135,7 +149,7 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
                 <button
                   type="button"
                   onClick={handleTestAudio}
-                  title="Nghe phát âm thử"
+                  title={t('Nghe phát âm thử', 'Preview pronunciation')}
                   className="absolute right-3 top-2.5 p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -147,7 +161,7 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
           {/* Part of Speech */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              Loại từ (Part of Speech)
+              {t('Loại từ (Part of Speech)', 'Part of Speech')}
             </label>
             <div className="flex flex-wrap gap-2">
               {POS_OPTIONS.map((item) => (
@@ -161,7 +175,7 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {item.label}
+                  {t(item.labelVi, item.labelEn)}
                 </button>
               ))}
             </div>
@@ -170,7 +184,8 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
           {/* Meaning VI Input */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              Nghĩa tiếng Việt <span className="text-rose-500">*</span>
+              {t('Nghĩa tiếng Việt', 'Meaning / Translation')}{' '}
+              <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -179,7 +194,10 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
                 setMeaningVi(e.target.value);
                 setErrorMsg('');
               }}
-              placeholder="Ví dụ: kiên cường, sự đột phá, cất cánh..."
+              placeholder={t(
+                'Ví dụ: kiên cường, sự đột phá, cất cánh...',
+                'e.g. resilient / able to recover quickly, breakthrough...'
+              )}
               className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
             />
           </div>
@@ -187,13 +205,16 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
           {/* Example Input (Optional) */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              Câu ví dụ (Tùy chọn)
+              {t('Câu ví dụ (Tùy chọn)', 'Example Sentence (Optional)')}
             </label>
             <input
               type="text"
               value={example}
               onChange={(e) => setExample(e.target.value)}
-              placeholder="Ví dụ: She remains resilient in the face of difficulties."
+              placeholder={t(
+                'Ví dụ: She remains resilient in the face of difficulties.',
+                'e.g. She remains resilient in the face of difficulties.'
+              )}
               className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
             />
           </div>
@@ -205,7 +226,7 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
               onClick={onClose}
               className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Hủy
+              {t('Hủy', 'Cancel')}
             </button>
             <button
               type="submit"
@@ -219,12 +240,12 @@ export function AddCustomWordModal({ isOpen, onClose }: AddCustomWordModalProps)
               {savedSuccess ? (
                 <>
                   <Check className="w-4 h-4 stroke-[3]" />
-                  <span>Đã lưu thành công!</span>
+                  <span>{t('Đã lưu thành công!', 'Saved successfully!')}</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4 stroke-[2.5]" />
-                  <span>Lưu Vào Sổ Tay</span>
+                  <span>{t('Lưu Vào Sổ Tay', 'Save to Notebook')}</span>
                 </>
               )}
             </button>

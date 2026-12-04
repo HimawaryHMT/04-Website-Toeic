@@ -625,13 +625,18 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     }
   }, [syncToCloud]);
 
-  // Apply theme & text size to HTML element
+  // Apply theme, text size & language to HTML element + tab title
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.setAttribute('data-theme', state.preferences.theme);
     root.setAttribute('data-text-size', state.preferences.textSize.toLowerCase());
-  }, [state.preferences.theme, state.preferences.textSize]);
+    root.lang = state.preferences.language;
+    document.title =
+      state.preferences.language === 'en'
+        ? 'HMT Flash - Smart English Learning Roadmap'
+        : 'HMT Flash - Lộ trình học tiếng Anh thông minh';
+  }, [state.preferences.theme, state.preferences.textSize, state.preferences.language]);
 
   // Actions
   const addXp = useCallback(

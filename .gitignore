@@ -46,3 +46,6 @@ ehthumbs.db
 # Typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local launcher scripts
+*.cmd

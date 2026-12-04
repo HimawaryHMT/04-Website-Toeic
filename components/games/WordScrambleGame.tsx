@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GameWord } from './types';
 import { gameSound } from './GameSound';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -38,6 +39,7 @@ export function WordScrambleGame({
   onChangeSource,
 }: WordScrambleGameProps) {
   const { addXp } = useLearning();
+  const { t } = useI18n();
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false);
@@ -329,17 +331,17 @@ export function WordScrambleGame({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  Giải Mã Ký Tự
+                  {t('Giải Mã Ký Tự', 'Word Scramble')}
                 </h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
-                  Word Scramble
+                  {t('Word Scramble', 'Spelling')}
                 </span>
               </div>
               <button
                 onClick={onChangeSource}
                 className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 cursor-pointer"
               >
-                <span>Nguồn: {sourceName}</span>
+                <span>{t(`Nguồn: ${sourceName}`, `Source: ${sourceName}`)}</span>
                 <Settings2 className="w-3 h-3" />
               </button>
             </div>
@@ -360,24 +362,42 @@ export function WordScrambleGame({
               🧩
             </div>
             <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-2">
-              Khắc sâu chính tả từ vựng
+              {t('Khắc sâu chính tả từ vựng', 'Master Vocabulary Spelling')}
             </h4>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
-              Các chữ cái bị xáo trộn! Nhìn nghĩa tiếng Việt và ghép các ký tự lại thành từ tiếng Anh hoàn chỉnh. Bạn có thể bấm chuột hoặc gõ phím trực tiếp!
+              {t(
+                'Các chữ cái bị xáo trộn! Nhìn nghĩa tiếng Việt và ghép các ký tự lại thành từ tiếng Anh hoàn chỉnh. Bạn có thể bấm chuột hoặc gõ phím trực tiếp!',
+                'The letters are scrambled! Look at the meaning and arrange the tiles into the complete English word. Click tiles or type directly on your keyboard!'
+              )}
             </p>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 mb-8 text-left space-y-2 text-xs text-slate-600 dark:text-slate-300">
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold text-[10px]">✓</span>
-                <span>Gõ phím hoặc chạm vào bong bóng chữ cái để ghép.</span>
+                <span>
+                  {t(
+                    'Gõ phím hoặc chạm vào bong bóng chữ cái để ghép.',
+                    'Type on your keyboard or click letter tiles to build the word.'
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold text-[10px]">✓</span>
-                <span>Phím Backspace để xóa chữ vừa chọn, nút Gợi ý mở 1 chữ cái.</span>
+                <span>
+                  {t(
+                    'Phím Backspace để xóa chữ vừa chọn, nút Gợi ý mở 1 chữ cái.',
+                    'Press Backspace to undo the last letter, or use Hint to reveal 1 letter.'
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold text-[10px]">✓</span>
-                <span>Mỗi từ đúng nhận tối đa +150 điểm và cộng XP vào Cây Tri Thức!</span>
+                <span>
+                  {t(
+                    'Mỗi từ đúng nhận tối đa +150 điểm và cộng XP vào Cây Tri Thức!',
+                    'Earn up to +150 points per word plus XP for your Knowledge Tree!'
+                  )}
+                </span>
               </div>
             </div>
 
@@ -385,7 +405,10 @@ export function WordScrambleGame({
               onClick={startGame}
               className="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-wider shadow-lg shadow-emerald-600/30 transition-all cursor-pointer hover:scale-[1.01]"
             >
-              BẮT ĐẦU GIẢI MÃ ({TOTAL_QUESTIONS} TỪ)
+              {t(
+                `BẮT ĐẦU GIẢI MÃ (${TOTAL_QUESTIONS} TỪ)`,
+                `START SCRAMBLE (${TOTAL_QUESTIONS} WORDS)`
+              )}
             </button>
           </div>
         )}
@@ -396,7 +419,7 @@ export function WordScrambleGame({
             {/* Status Header */}
             <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 mb-4 text-xs font-bold">
               <div className="flex items-center gap-2">
-                <span className="text-slate-400">Câu hỏi:</span>
+                <span className="text-slate-400">{t('Câu hỏi:', 'Question:')}</span>
                 <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">
                   {currentIndex + 1} / {questionList.length}
                 </span>
@@ -404,7 +427,7 @@ export function WordScrambleGame({
 
               <div className="flex items-center gap-4">
                 <div>
-                  <span className="text-slate-400 mr-1.5">Điểm:</span>
+                  <span className="text-slate-400 mr-1.5">{t('Điểm:', 'Score:')}</span>
                   <span className="text-sm font-black text-slate-900 dark:text-white">
                     {score}
                   </span>
@@ -419,7 +442,10 @@ export function WordScrambleGame({
                   {currentWord.pos ? currentWord.pos : 'Word'}
                 </span>
                 <span className="text-xs text-slate-400 font-semibold">
-                  {currentWord.term.length} chữ cái
+                  {t(
+                    `${currentWord.term.length} chữ cái`,
+                    `${currentWord.term.length} ${currentWord.term.length === 1 ? 'letter' : 'letters'}`
+                  )}
                 </span>
               </div>
 
@@ -468,7 +494,12 @@ export function WordScrambleGame({
               {isWordSolved && (
                 <div className="flex items-center justify-center gap-2 mt-4 text-emerald-600 dark:text-emerald-400 font-bold text-sm animate-fade-in">
                   <CheckCircle2 className="w-5 h-5" />
-                  <span>Chính xác! {currentWord.term.toUpperCase()}</span>
+                  <span>
+                    {t(
+                      `Chính xác! ${currentWord.term.toUpperCase()}`,
+                      `Correct! ${currentWord.term.toUpperCase()}`
+                    )}
+                  </span>
                 </div>
               )}
             </div>
@@ -501,7 +532,7 @@ export function WordScrambleGame({
                   className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                 >
                   <CornerDownLeft className="w-3.5 h-3.5" />
-                  <span>Xóa Chữ</span>
+                  <span>{t('Xóa Chữ', 'Undo')}</span>
                 </button>
 
                 <button
@@ -511,7 +542,7 @@ export function WordScrambleGame({
                   className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Làm Lại</span>
+                  <span>{t('Làm Lại', 'Clear')}</span>
                 </button>
 
                 <button
@@ -521,7 +552,7 @@ export function WordScrambleGame({
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                 >
                   <Lightbulb className="w-3.5 h-3.5 fill-amber-500" />
-                  <span>Gợi Ý Chữ Tiếp</span>
+                  <span>{t('Gợi Ý Chữ Tiếp', 'Hint Next Letter')}</span>
                 </button>
 
                 {isWordSolved && (
@@ -530,7 +561,7 @@ export function WordScrambleGame({
                     onClick={nextWord}
                     className="px-5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-1.5 animate-pulse ml-auto"
                   >
-                    <span>Tiếp Theo</span>
+                    <span>{t('Tiếp Theo', 'Next')}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 )}
@@ -547,17 +578,20 @@ export function WordScrambleGame({
             </div>
 
             <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-1">
-              Tuyệt Vời! Đã Hoàn Thành
+              {t('Tuyệt Vời! Đã Hoàn Thành', 'Awesome! All Done')}
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
-              Bạn đã giải mã thành công các từ vựng này.
+              {t(
+                'Bạn đã giải mã thành công các từ vựng này.',
+                'You successfully unscrambled these vocabulary words.'
+              )}
             </p>
 
             {/* Stats Summary Card */}
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 mb-6 grid grid-cols-3 gap-2 text-center">
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Điểm Số
+                  {t('Điểm Số', 'Score')}
                 </span>
                 <span className="text-lg font-black text-slate-900 dark:text-white">
                   {score}
@@ -565,7 +599,7 @@ export function WordScrambleGame({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Đúng
+                  {t('Đúng', 'Correct')}
                 </span>
                 <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
                   {correctCount}/{TOTAL_QUESTIONS}
@@ -573,7 +607,7 @@ export function WordScrambleGame({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Gợi Ý Đã Dùng
+                  {t('Gợi Ý Đã Dùng', 'Hints Used')}
                 </span>
                 <span className="text-lg font-black text-amber-500">
                   {totalHints}
@@ -584,7 +618,12 @@ export function WordScrambleGame({
             {/* XP Gained Reward Banner */}
             <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs mb-6">
               <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>+{earnedXp} XP đã được cộng vào Cây Tri Thức!</span>
+              <span>
+                {t(
+                  `+${earnedXp} XP đã được cộng vào Cây Tri Thức!`,
+                  `+${earnedXp} XP added to your Knowledge Tree!`
+                )}
+              </span>
             </div>
 
             {/* Actions */}
@@ -594,19 +633,19 @@ export function WordScrambleGame({
                 className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Chơi Lượt Khác</span>
+                <span>{t('Chơi Lượt Khác', 'Play Again')}</span>
               </button>
               <button
                 onClick={onChangeSource}
                 className="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
-                Đổi Bộ Từ
+                {t('Đổi Bộ Từ', 'Change Deck')}
               </button>
               <button
                 onClick={onClose}
                 className="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
-                Đóng
+                {t('Đóng', 'Close')}
               </button>
             </div>
           </div>

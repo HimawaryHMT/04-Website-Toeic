@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GameWord } from './types';
 import { gameSound } from './GameSound';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -41,6 +42,7 @@ export function SpeedMatchGame({
   onChangeSource,
 }: SpeedMatchGameProps) {
   const { addXp } = useLearning();
+  const { t } = useI18n();
 
   const [mode, setMode] = useState<'time' | 'survival'>('time');
   const [isPlaying, setIsPlaying] = useState(false);
@@ -309,17 +311,17 @@ export function SpeedMatchGame({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  Nối Từ Siêu Tốc
+                  {t('Nối Từ Siêu Tốc', 'Speed Match')}
                 </h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
-                  Speed Match
+                  {t('Speed Match', 'Reflex')}
                 </span>
               </div>
               <button
                 onClick={onChangeSource}
                 className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 cursor-pointer"
               >
-                <span>Nguồn: {sourceName}</span>
+                <span>{t(`Nguồn: ${sourceName}`, `Source: ${sourceName}`)}</span>
                 <Settings2 className="w-3 h-3" />
               </button>
             </div>
@@ -340,10 +342,13 @@ export function SpeedMatchGame({
               <Zap className="w-8 h-8 fill-amber-500" />
             </div>
             <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-2">
-              Sẵn sàng thử thách phản xạ?
+              {t('Sẵn sàng thử thách phản xạ?', 'Ready to test your reflexes?')}
             </h4>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
-              Chạm vào cặp Từ tiếng Anh & Nghĩa tiếng Việt tương ứng thật nhanh. Combo càng cao, điểm thưởng và XP càng lớn!
+              {t(
+                'Chạm vào cặp Từ tiếng Anh & Nghĩa tiếng Việt tương ứng thật nhanh. Combo càng cao, điểm thưởng và XP càng lớn!',
+                'Tap matching pairs of English words and meanings as fast as possible. Higher combos earn more points and XP!'
+              )}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-8">
@@ -358,11 +363,14 @@ export function SpeedMatchGame({
                 <div className="flex items-center gap-2 mb-1">
                   <Timer className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span className="font-bold text-sm text-slate-900 dark:text-white">
-                    Đua Thời Gian (60s)
+                    {t('Đua Thời Gian (60s)', 'Time Attack (60s)')}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Nối được càng nhiều cặp từ trong 60 giây càng tốt.
+                  {t(
+                    'Nối được càng nhiều cặp từ trong 60 giây càng tốt.',
+                    'Match as many word pairs as you can within 60 seconds.'
+                  )}
                 </p>
               </button>
 
@@ -377,11 +385,14 @@ export function SpeedMatchGame({
                 <div className="flex items-center gap-2 mb-1">
                   <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
                   <span className="font-bold text-sm text-slate-900 dark:text-white">
-                    Sinh Tồn (3 Mạng)
+                    {t('Sinh Tồn (3 Mạng)', 'Survival (3 Lives)')}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Mỗi lần nối sai mất 1 ❤️. Sai 3 lần game kết thúc!
+                  {t(
+                    'Mỗi lần nối sai mất 1 ❤️. Sai 3 lần game kết thúc!',
+                    "Lose 1 ❤️ for each wrong match. 3 mistakes and it's game over!"
+                  )}
                 </p>
               </button>
             </div>
@@ -390,7 +401,7 @@ export function SpeedMatchGame({
               onClick={() => startGame(mode)}
               className="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-wider shadow-lg shadow-emerald-600/30 transition-all cursor-pointer hover:scale-[1.01]"
             >
-              BẮT ĐẦU CHƠI NGAY
+              {t('BẮT ĐẦU CHƠI NGAY', 'START PLAYING NOW')}
             </button>
           </div>
         )}
@@ -403,7 +414,7 @@ export function SpeedMatchGame({
               {/* Score & Combo */}
               <div className="flex items-center gap-4">
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase">Điểm số</span>
+                  <span className="text-slate-400 block text-[10px] uppercase">{t('Điểm số', 'Score')}</span>
                   <span className="text-base font-black text-slate-900 dark:text-white">
                     {score.toLocaleString()}
                   </span>
@@ -486,7 +497,10 @@ export function SpeedMatchGame({
 
             {/* Bottom mini tip */}
             <div className="text-center pt-3 text-[11px] text-slate-400">
-              💡 Chạm 1 từ tiếng Anh và 1 nghĩa tiếng Việt để nối cặp.
+              {t(
+                '💡 Chạm 1 từ tiếng Anh và 1 nghĩa tiếng Việt để nối cặp.',
+                '💡 Tap 1 English word and 1 matching meaning to clear a pair.'
+              )}
             </div>
           </div>
         )}
@@ -499,17 +513,20 @@ export function SpeedMatchGame({
             </div>
 
             <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-1">
-              Hoàn Thành Lượt Chơi!
+              {t('Hoàn Thành Lượt Chơi!', 'Round Complete!')}
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
-              Bạn đã thể hiện phản xạ từ vựng rất tuyệt vời!
+              {t(
+                'Bạn đã thể hiện phản xạ từ vựng rất tuyệt vời!',
+                'You showed awesome vocabulary reflexes!'
+              )}
             </p>
 
             {/* Stats Summary Card */}
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 mb-6 grid grid-cols-3 gap-2 text-center">
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Điểm Số
+                  {t('Điểm Số', 'Score')}
                 </span>
                 <span className="text-lg font-black text-slate-900 dark:text-white">
                   {score.toLocaleString()}
@@ -517,7 +534,7 @@ export function SpeedMatchGame({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Cặp Nối Được
+                  {t('Cặp Nối Được', 'Pairs Matched')}
                 </span>
                 <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
                   {matchedPairs}
@@ -525,7 +542,7 @@ export function SpeedMatchGame({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Combo Max
+                  {t('Combo Max', 'Max Combo')}
                 </span>
                 <span className="text-lg font-black text-amber-500">
                   x{maxCombo}
@@ -536,7 +553,12 @@ export function SpeedMatchGame({
             {/* XP Gained Reward Banner */}
             <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs mb-6">
               <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>+{earnedXp} XP đã được cộng vào Cây Tri Thức!</span>
+              <span>
+                {t(
+                  `+${earnedXp} XP đã được cộng vào Cây Tri Thức!`,
+                  `+${earnedXp} XP added to your Knowledge Tree!`
+                )}
+              </span>
             </div>
 
             {/* Actions */}
@@ -546,19 +568,19 @@ export function SpeedMatchGame({
                 className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Chơi Lại</span>
+                <span>{t('Chơi Lại', 'Play Again')}</span>
               </button>
               <button
                 onClick={onChangeSource}
                 className="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
-                Đổi Bộ Từ
+                {t('Đổi Bộ Từ', 'Change Deck')}
               </button>
               <button
                 onClick={onClose}
                 className="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
-                Đóng
+                {t('Đóng', 'Close')}
               </button>
             </div>
           </div>

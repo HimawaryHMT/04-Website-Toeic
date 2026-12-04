@@ -2,11 +2,13 @@
 
 import React, { useState } from 'react';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 import { TREE_STAGES, getTreeStageInfo } from '@/lib/curriculum';
 import { Sparkles, SlidersHorizontal, RefreshCcw } from 'lucide-react';
 
 export function LearningTree() {
   const { state } = useLearning();
+  const { isEn, t } = useI18n();
   const [simulatedXp, setSimulatedXp] = useState<number | null>(null);
 
   const activeXp = simulatedXp !== null ? simulatedXp : state.totalXp;
@@ -21,20 +23,26 @@ export function LearningTree() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Giai đoạn {String(stageInfo.stage).padStart(2, '0')}: {stageInfo.nameVi}</span>
+              <span>
+                {t('Giai đoạn', 'Stage')} {String(stageInfo.stage).padStart(2, '0')}:{' '}
+                {isEn ? stageInfo.nameEn : stageInfo.nameVi}
+              </span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-              Cây Tri Thức Của Bạn
+              {t('Cây Tri Thức Của Bạn', 'Your Knowledge Tree')}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-              Mỗi bài hoàn thành bổ sung XP cho cây. Cây lớn dần theo tiến độ của toàn bộ khoá học.
+              {t(
+                'Mỗi bài hoàn thành bổ sung XP cho cây. Cây lớn dần theo tiến độ của toàn bộ khoá học.',
+                'Every completed lesson adds XP to your tree. Watch it grow as you progress through the entire curriculum.'
+              )}
             </p>
           </div>
 
           {/* XP Badge */}
           <div className="flex sm:flex-col items-center sm:items-end justify-between bg-white dark:bg-slate-800/90 px-4 py-2.5 rounded-2xl border border-emerald-100 dark:border-slate-800 shadow-sm">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              {isSimulating ? 'XP Mô phỏng' : 'Tổng tích luỹ'}
+              {isSimulating ? t('XP Mô phỏng', 'Simulated XP') : t('Tổng tích luỹ', 'Total Earned')}
             </span>
             <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
               {activeXp.toLocaleString()} <span className="text-xs font-bold text-slate-400">XP</span>
@@ -54,7 +62,7 @@ export function LearningTree() {
               <TreeSvg stage={stageInfo.stage} />
 
               <div className="absolute bottom-3 text-center px-3 py-1 rounded-full bg-slate-900/80 dark:bg-black/60 text-white text-[11px] font-bold backdrop-blur-sm">
-                Giai đoạn {stageInfo.stage} / 6
+                {t('Giai đoạn', 'Stage')} {stageInfo.stage} / 6
               </div>
             </div>
           </div>
@@ -62,14 +70,16 @@ export function LearningTree() {
           {/* Progress Breakdown */}
           <div className="md:col-span-7 space-y-4">
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-800 shadow-sm">
-              <div className="flex justify-between items-baseline mb-2">
+              <div className="flex justify-between items-baseline mb-2 gap-2">
                 <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                  {stageInfo.nameVi}
+                  {isEn ? stageInfo.nameEn : stageInfo.nameVi}
                 </span>
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 text-right">
                   {stageInfo.xpNeeded > 0
-                    ? `Còn ${stageInfo.xpNeeded.toLocaleString()} XP để đạt ${stageInfo.nextStageNameVi}`
-                    : 'Đã hoàn thành toàn bộ các giai đoạn!'}
+                    ? isEn
+                      ? `${stageInfo.xpNeeded.toLocaleString()} XP to reach ${stageInfo.nextStageNameEn}`
+                      : `Còn ${stageInfo.xpNeeded.toLocaleString()} XP để đạt ${stageInfo.nextStageNameVi}`
+                    : t('Đã hoàn thành toàn bộ các giai đoạn!', 'All growth stages completed!')}
                 </span>
               </div>
 
@@ -81,8 +91,8 @@ export function LearningTree() {
                 />
               </div>
 
-              <div className="flex justify-between text-[11px] text-slate-400 mt-2 font-medium">
-                <span>{stageInfo.description}</span>
+              <div className="flex justify-between text-[11px] text-slate-400 mt-2 font-medium gap-2">
+                <span>{isEn ? stageInfo.descriptionEn : stageInfo.description}</span>
                 <span className="font-bold text-slate-600 dark:text-slate-300">{stageInfo.percentage}%</span>
               </div>
             </div>
@@ -105,7 +115,7 @@ export function LearningTree() {
                   >
                     <span className="text-[10px] font-black text-slate-400">0{s.stage}</span>
                     <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate w-full mt-0.5">
-                      {s.nameVi.split(' ')[0]}
+                      {isEn ? s.name : s.nameVi.split(' ')[0]}
                     </span>
                   </div>
                 );
@@ -117,11 +127,14 @@ export function LearningTree() {
         {/* Interactive XP Simulator Slider */}
         <div className="pt-4 border-t border-emerald-100/70 dark:border-slate-800/80">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2 text-xs">
-            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300 flex-wrap">
               <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Mô phỏng XP của cây</span>
+              <span>{t('Mô phỏng XP của cây', 'Tree XP Simulator')}</span>
               <span className="text-slate-400 font-normal">
-                (Kéo thanh để xem trước các giai đoạn. XP thật không đổi)
+                {t(
+                  '(Kéo thanh để xem trước các giai đoạn. XP thật không đổi)',
+                  '(Drag slider to preview all stages. Your real XP stays unchanged)'
+                )}
               </span>
             </div>
 
@@ -131,7 +144,7 @@ export function LearningTree() {
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
               >
                 <RefreshCcw className="w-3 h-3" />
-                <span>Trở về XP thực tế</span>
+                <span>{t('Trở về XP thực tế', 'Reset to Actual XP')}</span>
               </button>
             )}
           </div>

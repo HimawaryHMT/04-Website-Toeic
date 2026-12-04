@@ -4,6 +4,7 @@ import React from 'react';
 import { VocabWord } from '@/lib/types';
 import { Volume2, Bookmark, BookmarkCheck, X } from 'lucide-react';
 import { useLearning } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 
 interface TapToLookupModalProps {
   word: VocabWord | null;
@@ -13,6 +14,7 @@ interface TapToLookupModalProps {
 
 export function TapToLookupModal({ word, rawWordText, onClose }: TapToLookupModalProps) {
   const { toggleBookmark, isBookmarked } = useLearning();
+  const { t } = useI18n();
 
   if (!word && !rawWordText) return null;
 
@@ -47,7 +49,7 @@ export function TapToLookupModal({ word, rawWordText, onClose }: TapToLookupModa
               <button
                 onClick={handleSpeak}
                 className="p-1 rounded-full text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/60"
-                title="Phát âm"
+                title={t('Phát âm', 'Pronounce')}
               >
                 <Volume2 className="w-4 h-4" />
               </button>
@@ -65,7 +67,7 @@ export function TapToLookupModal({ word, rawWordText, onClose }: TapToLookupModa
 
             {word.examples && word.examples.length > 0 && (
               <div className="text-xs space-y-1.5 border-t border-slate-100 dark:border-slate-800 pt-2.5 mb-4">
-                <span className="font-bold text-slate-400 text-[10px] uppercase">Ví dụ:</span>
+                <span className="font-bold text-slate-400 text-[10px] uppercase">{t('Ví dụ:', 'Examples:')}</span>
                 {word.examples.slice(0, 2).map((ex, idx) => (
                   <p key={idx} className="text-slate-700 dark:text-slate-300 pl-2 border-l-2 border-emerald-400">
                     “{ex}”
@@ -85,12 +87,12 @@ export function TapToLookupModal({ word, rawWordText, onClose }: TapToLookupModa
               {bookmarked ? (
                 <>
                   <BookmarkCheck className="w-4 h-4 text-amber-600" />
-                  <span>Đã lưu vào Sổ tay</span>
+                  <span>{t('Đã lưu vào Sổ tay', 'Saved to Notebook')}</span>
                 </>
               ) : (
                 <>
                   <Bookmark className="w-4 h-4" />
-                  <span>Lưu vào Sổ tay ôn tập</span>
+                  <span>{t('Lưu vào Sổ tay ôn tập', 'Save to Review Notebook')}</span>
                 </>
               )}
             </button>
@@ -101,14 +103,17 @@ export function TapToLookupModal({ word, rawWordText, onClose }: TapToLookupModa
               {rawWordText}
             </h4>
             <p className="text-xs text-slate-500 mb-3">
-              Chưa có dữ liệu chi tiết cho từ này trong bộ 9.922 từ vựng chuẩn.
+              {t(
+                'Chưa có dữ liệu chi tiết cho từ này trong bộ 9.922 từ vựng chuẩn.',
+                'No detailed entry found for this word in the 9,922-word dictionary.'
+              )}
             </p>
             <button
               onClick={handleSpeak}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold"
             >
               <Volume2 className="w-4 h-4" />
-              <span>Nghe phát âm</span>
+              <span>{t('Nghe phát âm', 'Listen')}</span>
             </button>
           </div>
         )}
