@@ -6,7 +6,7 @@ import { useLearning } from '@/lib/store';
 import { useI18n } from '@/lib/i18n';
 import { lookupWord } from '@/lib/curriculum';
 import { TapSentence, TapToLookupModal } from './TapToLookupModal';
-import { X, Check, ArrowRight, RotateCcw, Award, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, ArrowRight, RotateCcw, Award, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface QuizPlayerProps {

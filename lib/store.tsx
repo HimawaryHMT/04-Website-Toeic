@@ -303,6 +303,8 @@ interface LearningContextType {
   userProfile: UserProfile | null;
   isAdmin: boolean;
   isLoading: boolean;
+  isPasswordRecovery: boolean;
+  clearPasswordRecovery: () => void;
   addXp: (amount: number) => void;
   recordQuizAttempt: (attempt: Omit<QuizAttempt, 'id' | 'completedAt'>) => void;
   toggleBookmark: (word: VocabWord, deckId?: string) => boolean;
@@ -319,6 +321,10 @@ interface LearningContextType {
   updateUserStatus: (userId: string, newStatus: 'active' | 'disabled') => Promise<boolean>;
   updateUserRole: (userId: string, newRole: 'user' | 'admin') => Promise<boolean>;
   deleteUserAccount: (userId: string) => Promise<boolean>;
+  adminResetUserPassword: (
+    userId: string,
+    newPassword: string
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 const LearningContext = createContext<LearningContextType | undefined>(undefined);
@@ -330,6 +336,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const userRef = useRef<any | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const isAdmin = useMemo(() => {
@@ -551,7 +558,13 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
         if (!mounted) return;
-        if (event === 'SIGNED_OUT' || !session?.user) {
+        if (event === 'PASSWORD_RECOVERY') {
+          setIsPasswordRecovery(true);
+          if (session?.user) {
+            await refreshUser(session.user);
+          }
+          setIsLoading(false);
+        } else if (event === 'SIGNED_OUT' || !session?.user) {
           if (syncTimeoutRef.current) {
             clearTimeout(syncTimeoutRef.current);
             syncTimeoutRef.current = null;
@@ -576,6 +589,13 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false);
     }
   }, [refreshUser]);
+
+  const clearPasswordRecovery = useCallback(() => {
+    setIsPasswordRecovery(false);
+    if (typeof window !== 'undefined' && window.location.hash.includes('type=recovery')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
 
   // Sign out: cleanly flushes pending cloud saves, resets state, and disconnects user
   const signOut = useCallback(async () => {
@@ -1052,6 +1072,72 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     return success;
   }, []);
 
+  const adminResetUserPassword = useCallback(
+    async (userId: string, newPassword: string): Promise<{ success: boolean; error?: string }> => {
+      const lang = stateRef.current.preferences.language;
+      if (!newPassword || newPassword.trim().length < 6) {
+        return {
+          success: false,
+          error:
+            lang === 'en'
+              ? 'New password must be at least 6 characters.'
+              : 'Mật khẩu mới phải có tối thiểu 6 ký tự.',
+        };
+      }
+
+      if (!supabase) {
+        return {
+          success: false,
+          error:
+            lang === 'en'
+              ? 'Supabase is not configured. Connect Supabase to reset real account passwords.'
+              : 'Supabase chưa được cấu hình. Hãy kết nối Supabase để đặt lại mật khẩu tài khoản thật.',
+        };
+      }
+
+      try {
+        const { data, error } = await supabase.rpc('admin_reset_user_password', {
+          target_user_id: userId,
+          new_password: newPassword,
+        });
+
+        if (error) {
+          const msg = error.message || '';
+          if (msg.toLowerCase().includes('could not find the function') || error.code === 'PGRST202') {
+            return {
+              success: false,
+              error:
+                lang === 'en'
+                  ? 'RPC admin_reset_user_password is not installed yet. Please run the SQL function from supabase/schema.sql in Supabase SQL Editor.'
+                  : 'Chưa cài hàm RPC admin_reset_user_password trên Supabase. Hãy chạy đoạn SQL trong supabase/schema.sql tại Supabase SQL Editor.',
+            };
+          }
+          return { success: false, error: msg };
+        }
+
+        if (data?.success) {
+          return { success: true };
+        }
+
+        return {
+          success: false,
+          error:
+            lang === 'en'
+              ? 'Failed to update password. Please try again.'
+              : 'Không thể cập nhật mật khẩu. Vui lòng thử lại.',
+        };
+      } catch (e: any) {
+        return {
+          success: false,
+          error:
+            e?.message ||
+            (lang === 'en' ? 'Unexpected error resetting password.' : 'Lỗi không xác định khi đặt lại mật khẩu.'),
+        };
+      }
+    },
+    []
+  );
+
   return (
     <LearningContext.Provider
       value={{
@@ -1060,6 +1146,8 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         userProfile,
         isAdmin,
         isLoading,
+        isPasswordRecovery,
+        clearPasswordRecovery,
         addXp,
         recordQuizAttempt,
         toggleBookmark,
@@ -1076,6 +1164,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         updateUserStatus,
         updateUserRole,
         deleteUserAccount,
+        adminResetUserPassword,
       }}
     >
       {children}

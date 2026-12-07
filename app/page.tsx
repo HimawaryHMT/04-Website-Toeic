@@ -13,9 +13,8 @@ import { HistoryView } from '@/components/history/HistoryView';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { useLearning } from '@/lib/store';
 import { useI18n } from '@/lib/i18n';
+import { AppView } from '@/lib/types';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
-
-export type AppView = 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin';
 
 export default function HomePage() {
   const { isAdmin } = useLearning();

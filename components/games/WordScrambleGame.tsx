@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { GameWord } from './types';
 import { gameSound } from './GameSound';
 import { useLearning } from '@/lib/store';

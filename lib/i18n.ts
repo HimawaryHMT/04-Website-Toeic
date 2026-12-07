@@ -5,7 +5,7 @@ import { useLearning } from './store';
 
 export type AppLanguage = 'vi' | 'en';
 
-export const GRAMMAR_GROUP_EN: Record<string, string> = {
+const GRAMMAR_GROUP_EN: Record<string, string> = {
   'Từ loại': 'Parts of Speech',
   'Mạo từ': 'Articles',
   'Lượng từ': 'Quantifiers',
@@ -31,7 +31,7 @@ export const GRAMMAR_GROUP_EN: Record<string, string> = {
   'Tinh chỉnh': 'Style & Nuance',
 };
 
-export const VOCAB_DECK_EN: Record<
+const VOCAB_DECK_EN: Record<
   string,
   { eyebrow?: string; title: string; description: string }
 > = {
@@ -198,7 +198,7 @@ export const VOCAB_DECK_EN: Record<
   },
 };
 
-export const GRAMMAR_FORMULA_EN: Record<string, string> = {
+const GRAMMAR_FORMULA_EN: Record<string, string> = {
   'a1-be-pronouns': 'S + am/is/are + complement',
   'a1-object-pronouns': 'V / preposition + me/you/him/her/it/us/them',
   'a1-demonstratives': 'this/that + singular noun · these/those + plural noun',

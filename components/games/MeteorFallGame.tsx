@@ -69,7 +69,7 @@ export function MeteorFallGame({
 
   // Generate a meteor question
   const spawnMeteor = useCallback(
-    (pool: GameWord[], currentWaveNum: number) => {
+    (pool: GameWord[]) => {
       if (pool.length === 0) {
         wordPoolRef.current = shuffle(words);
       }
@@ -140,7 +140,7 @@ export function MeteorFallGame({
     setIsGameOver(false);
     setIsPlaying(true);
     setEarnedXp(0);
-    spawnMeteor(wordPoolRef.current, 1);
+    spawnMeteor(wordPoolRef.current);
   }, [words, spawnMeteor]);
 
   // Handle Meteor Hit Ground
@@ -158,12 +158,12 @@ export function MeteorFallGame({
       } else {
         // Spawn next meteor
         setTimeout(() => {
-          spawnMeteor(wordPoolRef.current, wave);
+          spawnMeteor(wordPoolRef.current);
         }, 500);
       }
       return nextShields;
     });
-  }, [score, destroyedCount, handleGameOver, spawnMeteor, wave]);
+  }, [score, destroyedCount, handleGameOver, spawnMeteor]);
 
   // Meteor falling animation loop
   useEffect(() => {
@@ -244,7 +244,7 @@ export function MeteorFallGame({
 
           // Spawn next meteor after explosion
           setTimeout(() => {
-            spawnMeteor(wordPoolRef.current, wave);
+            spawnMeteor(wordPoolRef.current);
           }, 600);
         }, 150);
       } else {

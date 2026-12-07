@@ -2,22 +2,41 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useLearning } from '@/lib/store';
-import { AuthModal } from '@/components/auth/AuthModal';
+import { AppView } from '@/lib/types';
+import { AuthModal, AuthModalTab } from '@/components/auth/AuthModal';
 import { Sun, Moon, Laptop, LogOut, Flame, ChevronDown, RotateCcw, Shield } from 'lucide-react';
 
 interface HeaderProps {
-  currentView: 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin';
-  onNavigate: (view: 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin') => void;
+  currentView: AppView;
+  onNavigate: (view: AppView) => void;
 }
 
 export function Header({ currentView, onNavigate }: HeaderProps) {
-  const { state, user, userProfile, isAdmin, updatePreferences, signOut, resetAccountProgress } = useLearning();
+  const {
+    state,
+    user,
+    userProfile,
+    isAdmin,
+    isPasswordRecovery,
+    clearPasswordRecovery,
+    updatePreferences,
+    signOut,
+    resetAccountProgress,
+  } = useLearning();
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authDefaultTab, setAuthDefaultTab] = useState<'login' | 'register'>('login');
+  const [authDefaultTab, setAuthDefaultTab] = useState<AuthModalTab>('login');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const { textSize, theme, language } = state.preferences;
+
+  // Auto-open password reset modal when returning from a Supabase recovery link
+  useEffect(() => {
+    if (isPasswordRecovery) {
+      setAuthDefaultTab('reset');
+      setAuthModalOpen(true);
+    }
+  }, [isPasswordRecovery]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -369,7 +388,12 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
       {/* Auth Modal */}
       <AuthModal
         isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={() => {
+          setAuthModalOpen(false);
+          if (isPasswordRecovery) {
+            clearPasswordRecovery();
+          }
+        }}
         defaultTab={authDefaultTab}
       />
     </>

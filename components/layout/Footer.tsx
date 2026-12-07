@@ -2,9 +2,10 @@
 
 import React from 'react';
 import { useI18n } from '@/lib/i18n';
+import { AppView } from '@/lib/types';
 
 interface FooterProps {
-  onNavigate: (view: 'home' | 'path' | 'reading' | 'review' | 'history' | 'admin') => void;
+  onNavigate: (view: AppView) => void;
 }
 
 export function Footer({ onNavigate }: FooterProps) {

@@ -21,8 +21,6 @@ export function ReadingAudioBar({
   const [currentPara, setCurrentPara] = useState<number>(0);
 
   const cancelledRef = useRef(false);
-  const statusRef = useRef(status);
-  statusRef.current = status;
 
   const stopSpeech = useCallback(() => {
     cancelledRef.current = true;

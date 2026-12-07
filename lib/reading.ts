@@ -8,7 +8,6 @@ export const READING_LEVELS: {
   subtitleVi: string;
   subtitleEn: string;
   badgeClass: string;
-  activeBorderClass: string;
 }[] = [
   {
     id: 'B1',
@@ -17,7 +16,6 @@ export const READING_LEVELS: {
     subtitleVi: '220–300 từ · 7–8 câu hỏi',
     subtitleEn: '220–300 words · 7–8 questions',
     badgeClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
-    activeBorderClass: 'border-sky-500 bg-sky-50/80 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300',
   },
   {
     id: 'B2',
@@ -26,7 +24,6 @@ export const READING_LEVELS: {
     subtitleVi: '300–400 từ · 8–9 câu hỏi',
     subtitleEn: '300–400 words · 8–9 questions',
     badgeClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-    activeBorderClass: 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300',
   },
   {
     id: 'C1',
@@ -35,7 +32,6 @@ export const READING_LEVELS: {
     subtitleVi: '380–500 từ · 9–10 câu hỏi',
     subtitleEn: '380–500 words · 9–10 questions',
     badgeClass: 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300',
-    activeBorderClass: 'border-violet-500 bg-violet-50/80 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300',
   },
   {
     id: 'C2',
@@ -44,7 +40,6 @@ export const READING_LEVELS: {
     subtitleVi: '450–600 từ · 10 câu hỏi',
     subtitleEn: '450–600 words · 10 questions',
     badgeClass: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/70 dark:text-fuchsia-300',
-    activeBorderClass: 'border-fuchsia-500 bg-fuchsia-50/80 dark:bg-fuchsia-950/50 text-fuchsia-700 dark:text-fuchsia-300',
   },
 ];
 
@@ -79,7 +74,7 @@ export const readingCategories: string[] = Array.from(
 
 const levelCache = new Map<ReadingLevel, ReadingPassage[]>();
 
-export async function loadReadingByLevel(level: ReadingLevel): Promise<ReadingPassage[]> {
+async function loadReadingByLevel(level: ReadingLevel): Promise<ReadingPassage[]> {
   const cached = levelCache.get(level);
   if (cached) return cached;
 

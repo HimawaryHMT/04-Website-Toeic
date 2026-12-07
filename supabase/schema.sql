@@ -271,6 +271,47 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+-- 10b. RPC Function: Admin Reset User Password (Admin-only, for managed/demo accounts)
+CREATE OR REPLACE FUNCTION public.admin_reset_user_password(
+  target_user_id UUID,
+  new_password TEXT
+)
+RETURNS JSON AS $$
+DECLARE
+  v_updated INT := 0;
+BEGIN
+  -- Strictly enforce Admin privilege (self-contained check without external helper dependency)
+  IF NOT (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+    OR LOWER(COALESCE(auth.jwt()->>'email', '')) = 'admin@gmail.com'
+  ) THEN
+    RAISE EXCEPTION 'Chỉ quản trị viên mới có quyền đặt lại mật khẩu học viên';
+  END IF;
+
+  IF new_password IS NULL OR LENGTH(TRIM(new_password)) < 6 THEN
+    RAISE EXCEPTION 'Mật khẩu mới phải có tối thiểu 6 ký tự';
+  END IF;
+
+  UPDATE auth.users
+  SET encrypted_password = crypt(new_password, gen_salt('bf')),
+      updated_at = NOW()
+  WHERE id = target_user_id;
+
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated = 0 THEN
+    RAISE EXCEPTION 'Không tìm thấy tài khoản người dùng tương ứng';
+  END IF;
+
+  RETURN json_build_object('success', TRUE);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions;
+
+REVOKE ALL ON FUNCTION public.admin_reset_user_password(UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(UUID, TEXT) TO authenticated;
+
 -- 11. Seed Default Admin Account: admin@gmail.com / 12345678a
 DO $$
 DECLARE
