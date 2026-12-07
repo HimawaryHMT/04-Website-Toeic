@@ -6,7 +6,7 @@ import { useLearning } from '@/lib/store';
 import { useI18n } from '@/lib/i18n';
 import { lookupWord } from '@/lib/curriculum';
 import { TapSentence, TapToLookupModal } from './TapToLookupModal';
-import { X, ArrowRight, RotateCcw, Award, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, ArrowRight, RotateCcw, Award, Clock, CheckCircle2, AlertCircle, Lightbulb } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface QuizPlayerProps {
@@ -90,6 +90,29 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
 
   const currentQ = questions[currentIndex] || questions[0];
   const isFill = currentQ.type === 'fill' || (!currentQ.options && currentQ.sentence?.includes('___'));
+
+  // Separate inline "(Gợi ý: ...)" / "(Hint: ...)" out of sentence onto its own clean row
+  const { cleanSentence, inlineHint } = useMemo(() => {
+    const raw = currentQ.sentence || '';
+    const match = raw.match(/\s*\((?:Gợi ý|Hint)\s*:\s*([\s\S]+)\)\s*$/i);
+    if (!match) {
+      return { cleanSentence: raw, inlineHint: '' };
+    }
+    return {
+      cleanSentence: raw.slice(0, match.index).trim(),
+      inlineHint: match[1].trim(),
+    };
+  }, [currentQ.sentence]);
+
+  const displayHint = useMemo(() => {
+    const parts: string[] = [];
+    if (inlineHint) parts.push(inlineHint);
+    if (currentQ.hint && !parts.includes(currentQ.hint)) parts.push(currentQ.hint);
+    if (!isEn && currentQ.hintVi && !parts.includes(currentQ.hintVi)) {
+      parts.push(currentQ.hintVi);
+    }
+    return parts.join(' · ');
+  }, [inlineHint, currentQ.hint, currentQ.hintVi, isEn]);
 
   // Reset timer on each question
   useEffect(() => {
@@ -343,18 +366,23 @@ export function QuizPlayer({ lesson, level, onExit, onNextLesson }: QuizPlayerPr
             {/* Sentence context with Tap-to-lookup */}
             {currentQ.sentence && (
               <div className="p-4 sm:p-5 mb-6 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
-                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block mb-1">
+                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block mb-1.5">
                   {t('NGỮ CẢNH:', 'CONTEXT:')}
                 </span>
-                <p>
-                  <TapSentence text={currentQ.sentence} onTapWord={handleTapWord} />
+                <p className="font-medium text-slate-900 dark:text-slate-100">
+                  <TapSentence text={cleanSentence} onTapWord={handleTapWord} />
                 </p>
 
-                {/* Hint if present */}
-                {(currentQ.hint || (!isEn && currentQ.hintVi)) && (
-                  <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">{t('Gợi ý: ', 'Hint: ')}</span>
-                    {currentQ.hint} {!isEn && currentQ.hintVi && `(${currentQ.hintVi})`}
+                {/* Dedicated Hint Row */}
+                {displayHint && (
+                  <div className="mt-3 pt-2.5 border-t border-emerald-200/60 dark:border-emerald-800/50 flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-amber-600 dark:text-amber-400">
+                        {t('Gợi ý: ', 'Hint: ')}
+                      </span>
+                      <span>{displayHint}</span>
+                    </div>
                   </div>
                 )}
               </div>

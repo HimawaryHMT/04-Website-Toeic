@@ -5161,7 +5161,7 @@
     "titleVi": "Lượng từ cơ bản",
     "group": "Lượng từ",
     "summary": "Some dùng trong câu khẳng định, any trong câu phủ định và nghi vấn; much đi với danh từ không đếm được, many với danh từ đếm được.",
-    "formula": "many + danh từ đếm được số nhiều · much + danh từ không đếm được",
+    "formula": "some (+) / any (-/?) · many + danh từ đếm được số nhiều · much + danh từ không đếm được",
     "example": "Do you have any questions?",
     "mistake": "Sai: Do you have some question?",
     "lesson": {
@@ -5938,7 +5938,7 @@
     "titleVi": "Tính từ và trạng từ chỉ cách thức",
     "group": "Từ loại",
     "summary": "Tính từ bổ nghĩa cho danh từ, trạng từ chỉ cách thức bổ nghĩa cho động từ.",
-    "formula": "tính từ + danh từ · động từ + trạng từ",
+    "formula": "tính từ + danh từ · be + tính từ · V (+ O) + trạng từ",
     "example": "She speaks English clearly.",
     "mistake": "Sai: She speaks English clear.",
     "lesson": {
@@ -8197,7 +8197,7 @@
     "titleVi": "Thì hiện tại đơn",
     "group": "Thì",
     "summary": "Dùng cho thói quen, sự thật và lịch trình; chủ ngữ số ít ngôi thứ ba thêm -s hoặc -es.",
-    "formula": "S + V(s/es)",
+    "formula": "I/you/we/they + V · he/she/it + V-s/es",
     "example": "My brother studies every evening.",
     "mistake": "Sai: My brother study every evening.",
     "lesson": {
@@ -11885,7 +11885,7 @@
     "titleVi": "Câu hỏi với từ hỏi",
     "group": "Cấu trúc câu",
     "summary": "Từ hỏi đứng đầu câu, tiếp đến trợ động từ rồi chủ ngữ; riêng who làm chủ ngữ thì không cần trợ động từ.",
-    "formula": "Wh- + trợ động từ + S + V? · Who + V?",
+    "formula": "Wh- + trợ động từ + S + V? · Wh- + be + S? · Who/What + V?",
     "example": "Where do you live?",
     "mistake": "Sai: Where you live?",
     "lesson": {
@@ -12650,7 +12650,7 @@
     "titleVi": "Cấu trúc there is và there are",
     "group": "Cấu trúc câu",
     "summary": "Dùng there is với danh từ số ít hoặc không đếm được, there are với danh từ số nhiều.",
-    "formula": "There is + danh từ số ít · There are + danh từ số nhiều",
+    "formula": "There is + danh từ số ít / không đếm được · There are + danh từ số nhiều",
     "example": "There are two windows in my room.",
     "mistake": "Sai: There is two windows in my room.",
     "lesson": {
@@ -13379,7 +13379,7 @@
     "titleVi": "Động từ khuyết thiếu can, could và câu mệnh lệnh",
     "group": "Động từ khuyết thiếu",
     "summary": "Can và could đi với động từ nguyên mẫu không to; câu mệnh lệnh bắt đầu bằng động từ nguyên mẫu.",
-    "formula": "can/could + V nguyên mẫu · V nguyên mẫu + …!",
+    "formula": "S + can/could + V nguyên mẫu · (Don't) + V nguyên mẫu + …!",
     "example": "She can swim very well.",
     "mistake": "Sai: She can to swim very well.",
     "lesson": {
@@ -17594,7 +17594,7 @@
     "titleVi": "Tương lai với will và be going to",
     "group": "Thì",
     "summary": "Will dùng cho quyết định tức thì và dự đoán; be going to dùng cho dự định đã có và dự đoán có căn cứ.",
-    "formula": "will + V nguyên mẫu · am/is/are going to + V",
+    "formula": "S + will + V nguyên mẫu · S + am/is/are going to + V nguyên mẫu",
     "example": "We are going to visit our grandparents this weekend.",
     "mistake": "Sai: We will to visit our grandparents this weekend.",
     "lesson": {
@@ -19378,7 +19378,7 @@
     "titleVi": "Động từ khuyết thiếu chỉ nghĩa vụ và lời khuyên",
     "group": "Động từ khuyết thiếu",
     "summary": "Must chỉ bắt buộc từ bên trong, have to chỉ bắt buộc từ quy định bên ngoài, should đưa ra lời khuyên.",
-    "formula": "must/should + V nguyên mẫu · have/has to + V",
+    "formula": "S + must/should + V nguyên mẫu · S + have/has to + V nguyên mẫu",
     "example": "You should see a doctor.",
     "mistake": "Sai: You should to see a doctor.",
     "lesson": {
@@ -20292,7 +20292,7 @@
     "titleVi": "Tính từ đuôi -ed và tính từ đuôi -ing",
     "group": "Từ loại",
     "summary": "Tính từ đuôi -ing miêu tả sự vật gây ra cảm giác, tính từ đuôi -ed miêu tả người có cảm giác đó.",
-    "formula": "sự vật + -ing · người + -ed",
+    "formula": "tính chất / gây cảm giác → V-ing · cảm xúc của chủ thể → V-ed",
     "example": "The film was boring, so we were bored.",
     "mistake": "Sai: The film was bored, so we were boring.",
     "lesson": {
@@ -22067,7 +22067,7 @@
     "titleVi": "So sánh hơn",
     "group": "So sánh",
     "summary": "Tính từ ngắn thêm -er, tính từ dài dùng more và vế sau nối bằng than.",
-    "formula": "adj-er / more + adj + than",
+    "formula": "adj-er + than · more + adj + than",
     "example": "This book is more interesting than that one.",
     "mistake": "Sai: This book is more interesting that that one.",
     "lesson": {
@@ -23762,7 +23762,7 @@
     "titleVi": "Cấu trúc too và enough",
     "group": "Cấu trúc câu",
     "summary": "Too mang nghĩa quá mức nên không làm được; enough mang nghĩa đủ để làm được.",
-    "formula": "too + tính từ + to-V · tính từ + enough + to-V · enough + danh từ",
+    "formula": "too + adj/adv (+ to-V) · adj/adv + enough (+ to-V) · enough + danh từ",
     "example": "The box was too heavy to carry, but I was strong enough to move it.",
     "mistake": "Sai: The box was too heavy for carry it.",
     "lesson": {
@@ -24631,7 +24631,7 @@
     "titleVi": "Cấu trúc nhấn mạnh mức độ với so và such",
     "group": "Cấu trúc câu",
     "summary": "So đi với tính từ hoặc trạng từ, such đi với một cụm danh từ; cả hai nhấn mạnh mức độ và dẫn tới kết quả.",
-    "formula": "so + tính từ (+ that + mệnh đề) · such + (a/an) + tính từ + danh từ",
+    "formula": "so + adj/adv (+ that + mệnh đề) · such + (a/an) + adj + danh từ (+ that + mệnh đề)",
     "example": "It was such a cold night that we stayed indoors.",
     "mistake": "Sai: It was so a cold night that we stayed indoors.",
     "lesson": {
@@ -27313,7 +27313,7 @@
     "titleVi": "Lượng từ chỉ mức độ nhiều và ít",
     "group": "Lượng từ",
     "summary": "A few đi với danh từ đếm được, a little đi với danh từ không đếm được, a lot of dùng cho cả hai.",
-    "formula": "a few + danh từ số nhiều · a little + danh từ không đếm được",
+    "formula": "a few + danh từ đếm được số nhiều · a little + danh từ không đếm được · a lot of + cả hai",
     "example": "We have a little time before the train leaves.",
     "mistake": "Sai: We have a few time before the train leaves.",
     "lesson": {
@@ -29163,7 +29163,7 @@
     "titleVi": "Thì quá khứ tiếp diễn",
     "group": "Thì",
     "summary": "Diễn tả hành động đang diễn ra tại một thời điểm trong quá khứ, thường bị một hành động khác xen vào.",
-    "formula": "was/were + V-ing · when + quá khứ đơn",
+    "formula": "S + was/were + V-ing · when + S + V2/V-ed",
     "example": "I was cooking when the phone rang.",
     "mistake": "Sai: I cooked when the phone was ringing.",
     "lesson": {
@@ -32854,7 +32854,7 @@
     "titleVi": "Thì quá khứ hoàn thành",
     "group": "Thì",
     "summary": "Diễn tả hành động xảy ra trước một mốc hoặc một hành động khác trong quá khứ.",
-    "formula": "had + V3",
+    "formula": "S + had + V3",
     "example": "The film had already started when we arrived.",
     "mistake": "Sai: The film already started when we arrived.",
     "lesson": {
@@ -33779,7 +33779,7 @@
     "titleVi": "Thì tương lai tiếp diễn",
     "group": "Thì",
     "summary": "Diễn tả hành động đang diễn ra tại một thời điểm trong tương lai.",
-    "formula": "will be + V-ing",
+    "formula": "S + will be + V-ing",
     "example": "At nine tomorrow I will be driving to work.",
     "mistake": "Sai: At nine tomorrow I will driving to work.",
     "lesson": {
@@ -34696,7 +34696,7 @@
     "titleVi": "Mệnh đề chỉ thời gian trong tương lai",
     "group": "Mệnh đề",
     "summary": "Sau when, as soon as, until, before, after thì dùng hiện tại đơn dù câu nói về tương lai.",
-    "formula": "when/as soon as/until + hiện tại đơn, will + V",
+    "formula": "when/as soon as/until + S + V(hiện tại đơn), S + will + V",
     "example": "I will call you as soon as I arrive.",
     "mistake": "Sai: I will call you as soon as I will arrive.",
     "lesson": {
@@ -35618,7 +35618,7 @@
     "titleVi": "Thói quen trong quá khứ và trạng thái đã quen",
     "group": "Thói quen",
     "summary": "Used to + V nói về thói quen đã dứt; be used to + V-ing nói về trạng thái đã quen.",
-    "formula": "used to + V · be used to + V-ing/danh từ",
+    "formula": "S + used to / would + V · S + be/get used to + V-ing / danh từ",
     "example": "I used to walk to school, but now I am used to taking the bus.",
     "mistake": "Sai: I am used to walk to school when I was young.",
     "lesson": {
@@ -38376,7 +38376,7 @@
     "titleVi": "Động từ khuyết thiếu chỉ mức độ suy đoán",
     "group": "Động từ khuyết thiếu",
     "summary": "Must chỉ suy đoán gần như chắc chắn, may và might chỉ khả năng, can't chỉ điều không thể.",
-    "formula": "must/may/might/can't + V nguyên mẫu",
+    "formula": "S + must/may/might/can't + V nguyên mẫu",
     "example": "The lights are off, so they must be out.",
     "mistake": "Sai: The lights are off, so they mustn't be at home.",
     "lesson": {
@@ -40219,7 +40219,7 @@
     "titleVi": "Mệnh đề và cụm chỉ mục đích",
     "group": "Mệnh đề",
     "summary": "To-V và in order to đi với động từ; so that đi với một mệnh đề; for đi với danh từ.",
-    "formula": "to-V · in order to + V · so that + mệnh đề · for + danh từ",
+    "formula": "to-V / in order (not) to + V · so that + S + modal + V · for + danh từ / V-ing",
     "example": "She left early so that she could catch the last train.",
     "mistake": "Sai: She left early for catch the last train.",
     "lesson": {
@@ -41131,7 +41131,7 @@
     "titleVi": "Câu điều kiện loại 0 và loại 1",
     "group": "Mệnh đề",
     "summary": "Loại 0 nói về điều luôn đúng, loại 1 nói về điều có thật khả năng xảy ra trong tương lai.",
-    "formula": "If + hiện tại đơn, hiện tại đơn · If + hiện tại đơn, will + V",
+    "formula": "If + S + V(hiện tại đơn), S + V(hiện tại đơn) · If + S + V(hiện tại đơn), S + will + V",
     "example": "If it rains tomorrow, we will stay at home.",
     "mistake": "Sai: If it will rain tomorrow, we will stay at home.",
     "lesson": {
@@ -42047,7 +42047,7 @@
     "titleVi": "Câu điều kiện loại 2",
     "group": "Mệnh đề",
     "summary": "Nói về tình huống giả định trái với hiện tại hoặc khó xảy ra, dùng quá khứ đơn và would.",
-    "formula": "If + quá khứ đơn, would + V nguyên mẫu",
+    "formula": "If + S + V2/V-ed, S + would + V nguyên mẫu",
     "example": "If I had more time, I would learn the piano.",
     "mistake": "Sai: If I would have more time, I would learn the piano.",
     "lesson": {
@@ -46621,7 +46621,7 @@
     "titleVi": "Sự hòa hợp chủ ngữ với động từ và câu hỏi đuôi",
     "group": "Cấu trúc bổ trợ",
     "summary": "Câu hỏi đuôi lấy trợ động từ của mệnh đề chính và đảo dấu khẳng định hoặc phủ định.",
-    "formula": "mệnh đề khẳng định + trợ động từ phủ định + đại từ?",
+    "formula": "mệnh đề (+), trợ động từ (-) + đại từ? · mệnh đề (-), trợ động từ (+) + đại từ?",
     "example": "She works here, doesn't she?",
     "mistake": "Sai: She works here, doesn't it?",
     "lesson": {
@@ -49464,7 +49464,7 @@
     "titleVi": "Câu điều kiện loại 3",
     "group": "Mệnh đề",
     "summary": "Nói về điều trái với quá khứ, khi điều kiện không xảy ra nên kết quả cũng không xảy ra.",
-    "formula": "If + had + V3, would have + V3",
+    "formula": "If + S + had + V3, S + would have + V3",
     "example": "If I had studied harder, I would have passed the exam.",
     "mistake": "Sai: If I would have studied harder, I would have passed.",
     "lesson": {
@@ -52376,7 +52376,7 @@
     "titleVi": "Cấu trúc diễn tả ước muốn và tiếc nuối",
     "group": "Mệnh đề",
     "summary": "Wish + quá khứ đơn cho hiện tại, wish + had + V3 cho quá khứ, wish + would cho mong muốn thay đổi.",
-    "formula": "wish + quá khứ đơn · wish + had + V3",
+    "formula": "wish / if only + S + quá khứ đơn (hiện tại) · wish / if only + S + had + V3 (quá khứ)",
     "example": "I wish I knew the answer.",
     "mistake": "Sai: I wish I know the answer.",
     "lesson": {
@@ -56210,7 +56210,7 @@
     "titleVi": "Tường thuật câu hỏi và câu mệnh lệnh",
     "group": "Tường thuật",
     "summary": "Câu hỏi tường thuật trở về trật tự câu kể; câu mệnh lệnh chuyển thành tell hoặc ask + O + to-V.",
-    "formula": "asked + wh-/if + S + V · told + O + to-V",
+    "formula": "asked (+ O) + wh-/if/whether + S + V (lùi thì) · told/asked + O + (not) to-V",
     "example": "She asked where I lived.",
     "mistake": "Sai: She asked where did I live.",
     "lesson": {
@@ -60011,7 +60011,7 @@
     "titleVi": "Mệnh đề nhượng bộ không xác định",
     "group": "Mệnh đề",
     "summary": "Whatever, whoever, however và no matter what nêu rằng kết quả không đổi dù điều kiện thế nào.",
-    "formula": "whatever/whoever/however + mệnh đề · no matter what/who/how + mệnh đề",
+    "formula": "whatever/whoever + mệnh đề · however + adj/adv + S + V · no matter wh- + ...",
     "example": "Whatever you decide, I will support you.",
     "mistake": "Sai: Whatever do you decide, I will support you.",
     "lesson": {
@@ -60964,7 +60964,7 @@
     "titleVi": "So sánh kép và so sánh gấp nhiều lần",
     "group": "So sánh",
     "summary": "The + so sánh hơn, the + so sánh hơn diễn tả quan hệ tỉ lệ; twice as … as diễn tả gấp bội.",
-    "formula": "the + so sánh hơn, the + so sánh hơn · twice as … as",
+    "formula": "The + so sánh hơn (+ S + V), the + so sánh hơn (+ S + V) · twice as + adj/adv + as",
     "example": "The more you practise, the better you get.",
     "mistake": "Sai: More you practise, better you get.",
     "lesson": {
@@ -62867,7 +62867,7 @@
     "titleVi": "Thì quá khứ hoàn thành tiếp diễn",
     "group": "Thì nâng cao",
     "summary": "Nhấn mạnh quá trình kéo dài trước một mốc trong quá khứ.",
-    "formula": "had been + V-ing",
+    "formula": "S + had been + V-ing",
     "example": "She had been waiting for two hours when the train finally arrived.",
     "mistake": "Sai: She was waiting for two hours when the train finally arrived.",
     "lesson": {
@@ -63556,7 +63556,7 @@
     "titleVi": "Thì tương lai hoàn thành",
     "group": "Thì nâng cao",
     "summary": "Diễn tả việc sẽ hoàn tất trước một mốc trong tương lai.",
-    "formula": "will have + V3",
+    "formula": "S + will have + V3",
     "example": "By next June I will have finished my thesis.",
     "mistake": "Sai: By next June I will finish my thesis already.",
     "lesson": {
@@ -64254,7 +64254,7 @@
     "titleVi": "Thì tương lai hoàn thành tiếp diễn",
     "group": "Thì nâng cao",
     "summary": "Nêu thời lượng của một quá trình tính đến một mốc trong tương lai.",
-    "formula": "will have been + V-ing",
+    "formula": "S + will have been + V-ing",
     "example": "By December she will have been teaching here for twenty years.",
     "mistake": "Sai: By December she will have taught here for twenty years continuously now.",
     "lesson": {
@@ -65651,7 +65651,7 @@
     "titleVi": "Câu điều kiện hỗn hợp",
     "group": "Điều kiện",
     "summary": "Ghép điều kiện ở một mốc thời gian với kết quả ở mốc thời gian khác.",
-    "formula": "If + had + V3, would + V (hiện tại)",
+    "formula": "If + S + had + V3, S + would + V (kết quả ở hiện tại)",
     "example": "If I had studied medicine, I would be a doctor now.",
     "mistake": "Sai: If I had studied medicine, I would have been a doctor now.",
     "lesson": {
@@ -69879,7 +69879,7 @@
     "titleVi": "Đảo ngữ với cặp liên từ tương ứng",
     "group": "Nhấn mạnh",
     "summary": "Hardly … when, no sooner … than, not only … but also đều kéo theo đảo ngữ ở vế đầu.",
-    "formula": "Hardly had S + V3 when … · No sooner had S + V3 than …",
+    "formula": "Hardly had S + V3 when … · No sooner had S + V3 than … · Not only + aux + S + V, but … also …",
     "example": "No sooner had we sat down than the lights went out.",
     "mistake": "Sai: No sooner had we sat down when the lights went out.",
     "lesson": {
@@ -71269,7 +71269,7 @@
     "titleVi": "Câu chẻ",
     "group": "Nhấn mạnh",
     "summary": "Tách câu thành hai phần để đưa một thành phần vào vị trí nổi bật.",
-    "formula": "It is/was X that … · What + mệnh đề + is …",
+    "formula": "It is/was + X + that/who + … · What + S + V + is/was + …",
     "example": "It was Mai who found the mistake.",
     "mistake": "Sai: It was Mai found the mistake.",
     "lesson": {
@@ -71977,7 +71977,7 @@
     "titleVi": "Thức giả định",
     "group": "Giả định cách",
     "summary": "Sau các động từ và tính từ chỉ sự cần thiết, mệnh đề that dùng động từ nguyên mẫu không chia.",
-    "formula": "that + S + V nguyên mẫu",
+    "formula": "insist/suggest/essential + that + S + (not) V nguyên mẫu",
     "example": "The committee insisted that he resign immediately.",
     "mistake": "Sai: The committee insisted that he resigns immediately.",
     "lesson": {
@@ -72693,7 +72693,7 @@
     "titleVi": "Cấu trúc giả định với it's time và would rather",
     "group": "Giả định cách",
     "summary": "It's time và would rather khi có chủ ngữ thứ hai thì mệnh đề theo sau dùng quá khứ đơn.",
-    "formula": "It's time + S + quá khứ đơn · would rather + S + quá khứ đơn",
+    "formula": "It's (high) time + S + quá khứ đơn · would rather + V (cùng S) / + S + quá khứ đơn (khác S)",
     "example": "It's time we left for the airport.",
     "mistake": "Sai: It's time we leave for the airport.",
     "lesson": {

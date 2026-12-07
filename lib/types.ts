@@ -63,6 +63,42 @@ export interface GrammarUseCase {
   example: string;
 }
 
+export interface GrammarForm {
+  label: string;
+  pattern: string;
+  example: string;
+}
+
+export interface GrammarFormationStep {
+  step: string;
+  detail: string;
+  example: string;
+}
+
+export interface GrammarRichExample {
+  label: string;
+  sentence: string;
+  translation: string;
+  note?: string;
+}
+
+export interface GrammarErrorItem {
+  wrong: string;
+  correct: string;
+  note?: string;
+}
+
+export interface GrammarContrastItem {
+  form: string;
+  meaning: string;
+  example: string;
+}
+
+export interface GrammarContrast {
+  title: string;
+  items: GrammarContrastItem[];
+}
+
 export interface GrammarQuestion {
   id?: string;
   type?: 'choice' | 'fill' | 'spot';
@@ -88,6 +124,12 @@ export interface GrammarLesson {
   lesson: {
     purpose: string;
     useCases: GrammarUseCase[];
+    forms?: GrammarForm[];
+    formation?: GrammarFormationStep[];
+    examples?: GrammarRichExample[];
+    errors?: GrammarErrorItem[];
+    contrast?: GrammarContrast;
+    checklist?: string[];
   };
   questions?: GrammarQuestion[] | {
     easy?: GrammarQuestion[];
