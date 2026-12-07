@@ -22,6 +22,7 @@ import {
   Copy,
   Dices,
   Loader2,
+  Bell,
   Award,
   BookOpen,
   TrendingUp,
@@ -35,7 +36,7 @@ import {
   Info,
 } from 'lucide-react';
 import { useLearning } from '@/lib/store';
-import { AppView, UserProfile } from '@/lib/types';
+import { AppView, PasswordResetRequest, UserProfile } from '@/lib/types';
 import { TREE_STAGES } from '@/lib/curriculum';
 import { useI18n } from '@/lib/i18n';
 
@@ -51,6 +52,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     updateUserRole,
     deleteUserAccount,
     adminResetUserPassword,
+    fetchPasswordResetRequests,
+    dismissPasswordResetRequest,
   } = useLearning();
   const { isEn, t } = useI18n();
 
@@ -59,6 +62,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
 
   // Data & Loading
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
+  const [resetRequests, setResetRequests] = useState<PasswordResetRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Filter & Search
@@ -169,8 +173,14 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     try {
       const res = await adminResetUserPassword(resetPwUser.id, resetNewPw);
       if (res.success) {
+        const targetId = resetPwUser.id;
         const targetEmail = resetPwUser.email;
         setResetPwUser(null);
+        setResetRequests((prev) =>
+          prev.filter(
+            (r) => r.userId !== targetId && r.email.toLowerCase() !== targetEmail.toLowerCase()
+          )
+        );
         showToast(
           t(
             `Đã đặt lại mật khẩu thành công cho ${targetEmail}`,
@@ -200,12 +210,16 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch Users
+  // Fetch Users & Pending Password Reset Requests
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const data = await fetchAdminUsers();
+      const [data, reqs] = await Promise.all([
+        fetchAdminUsers(),
+        fetchPasswordResetRequests(),
+      ]);
       setUsersList(data);
+      setResetRequests(reqs);
     } catch {
       showToast(
         t(
@@ -222,6 +236,22 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   useEffect(() => {
     loadUsers();
   }, [fetchAdminUsers]);
+
+  const handleDismissResetRequest = async (req: PasswordResetRequest) => {
+    const ok = await dismissPasswordResetRequest(req.id);
+    if (ok) {
+      setResetRequests((prev) => prev.filter((r) => r.id !== req.id));
+      showToast(
+        t(`Đã bỏ qua yêu cầu của ${req.email}`, `Dismissed request for ${req.email}`),
+        'info'
+      );
+    } else {
+      showToast(
+        t('Không thể xóa yêu cầu này.', 'Unable to dismiss this request.'),
+        'error'
+      );
+    }
+  };
 
   // Metrics computation
   const metrics = useMemo(() => {
@@ -780,6 +810,96 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </div>
             </div>
           </div>
+
+          {/* 1.5. PENDING PASSWORD RESET REQUESTS QUEUE */}
+          {resetRequests.length > 0 && (
+            <div className="p-5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200 dark:border-indigo-800/70 shadow-xs animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-black text-slate-900 dark:text-white">
+                        {t('Yêu cầu đặt lại mật khẩu', 'Password Reset Requests')}
+                      </h2>
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black">
+                        {resetRequests.length}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {t(
+                        'Các tài khoản dưới đây vừa gửi yêu cầu cấp lại mật khẩu từ màn hình Đăng nhập.',
+                        'These accounts recently requested a password reset from the Log In modal.'
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {resetRequests.map((req) => {
+                  const matchedUser =
+                    usersList.find((u) => u.id === req.userId) ||
+                    usersList.find((u) => u.email.toLowerCase() === req.email.toLowerCase());
+
+                  return (
+                    <div
+                      key={req.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs flex items-center justify-center shrink-0">
+                          {(matchedUser?.displayName?.[0] || req.email[0] || 'U').toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                              {req.email}
+                            </span>
+                            {matchedUser ? (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                {matchedUser.displayName}
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                                {t('Email chưa đăng ký', 'Unregistered email')}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            {t('Gửi lúc:', 'Requested:')}{' '}
+                            {new Date(req.createdAt).toLocaleString(isEn ? 'en-US' : 'vi-VN')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {matchedUser && (
+                          <button
+                            type="button"
+                            onClick={() => openResetPasswordModal(matchedUser)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>{t('Đặt lại mật khẩu', 'Reset password')}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDismissResetRequest(req)}
+                          className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                        >
+                          {t('Bỏ qua', 'Dismiss')}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* 2. ADVANCED DATA TABLE (USERS) */}
           <div className="space-y-4 animate-fade-in">

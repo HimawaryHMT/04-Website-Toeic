@@ -15,13 +15,13 @@ import {
   ArrowLeft,
   Loader2,
   KeyRound,
-  Info,
+  Send,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useLearning } from '@/lib/store';
 import { useI18n } from '@/lib/i18n';
 
-export type AuthModalTab = 'login' | 'register' | 'forgot' | 'reset';
+export type AuthModalTab = 'login' | 'register' | 'forgot';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -33,28 +33,24 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
   const [tab, setTab] = useState<AuthModalTab>(defaultTab);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const { refreshUser, clearPasswordRecovery } = useLearning();
+  const { refreshUser, requestPasswordReset } = useLearning();
   const { t } = useI18n();
 
-  // Sync tab with defaultTab whenever the modal opens or defaultTab changes
   useEffect(() => {
     if (isOpen) {
       setTab(defaultTab);
       setErrorMsg('');
       setSuccessMsg('');
       setPassword('');
-      setConfirmPassword('');
     }
   }, [isOpen, defaultTab]);
 
-  // Resend cooldown timer
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
@@ -70,20 +66,40 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
     setErrorMsg('');
     setSuccessMsg('');
     setPassword('');
-    setConfirmPassword('');
-  };
-
-  const handleClose = () => {
-    if (tab === 'reset') {
-      clearPasswordRecovery();
-    }
-    onClose();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+
+    if (tab === 'forgot') {
+      if (resendCooldown > 0) return;
+      setLoading(true);
+      try {
+        const res = await requestPasswordReset(email);
+        if (!res.success) {
+          throw new Error(
+            res.error ||
+              t('Không thể gửi yêu cầu. Vui lòng thử lại!', 'Failed to send request. Please try again!')
+          );
+        }
+        setResendCooldown(30);
+        setSuccessMsg(
+          t(
+            'Đã gửi yêu cầu đặt lại mật khẩu đến Quản trị viên! Admin sẽ sớm cấp lại mật khẩu mới cho tài khoản này.',
+            'Password reset request sent to the Administrator! An Admin will reset this account password shortly.'
+          )
+        );
+      } catch (err: any) {
+        setErrorMsg(
+          err.message || t('Đã có lỗi xảy ra. Vui lòng thử lại!', 'An error occurred. Please try again!')
+        );
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (!isSupabaseConfigured || !supabase) {
       setErrorMsg(
@@ -115,7 +131,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
         );
         await refreshUser();
         setTimeout(onClose, 600);
-      } else if (tab === 'register') {
+      } else {
         const { error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -129,48 +145,6 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
         );
         await refreshUser();
         setTimeout(onClose, 800);
-      } else if (tab === 'forgot') {
-        if (resendCooldown > 0) return;
-        const cleanEmail = email.trim();
-        const redirectTo =
-          typeof window !== 'undefined' ? window.location.origin : undefined;
-
-        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo,
-        });
-        if (error) throw error;
-
-        setResendCooldown(60);
-        setSuccessMsg(
-          t(
-            'Nếu email này đã được đăng ký, chúng tôi đã gửi liên kết đặt lại mật khẩu tới hộp thư của bạn. Vui lòng kiểm tra cả mục Thư rác (Spam).',
-            'If this email is registered, we have sent a password reset link to your inbox. Please also check your Spam folder.'
-          )
-        );
-      } else if (tab === 'reset') {
-        if (password.length < 6) {
-          throw new Error(
-            t('Mật khẩu mới phải có tối thiểu 6 ký tự.', 'New password must be at least 6 characters.')
-          );
-        }
-        if (password !== confirmPassword) {
-          throw new Error(
-            t('Mật khẩu xác nhận không khớp!', 'Confirm password does not match!')
-          );
-        }
-
-        const { error } = await supabase.auth.updateUser({ password });
-        if (error) throw error;
-
-        setSuccessMsg(
-          t(
-            'Đặt lại mật khẩu thành công! Bạn đã có thể tiếp tục sử dụng tài khoản.',
-            'Password updated successfully! You can now continue using your account.'
-          )
-        );
-        clearPasswordRecovery();
-        await refreshUser();
-        setTimeout(onClose, 1000);
       }
     } catch (err: any) {
       setErrorMsg(
@@ -191,7 +165,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
 
         {/* Close Button */}
         <button
-          onClick={handleClose}
+          onClick={onClose}
           className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           aria-label={t('Đóng', 'Close')}
         >
@@ -201,13 +175,13 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
         {/* Header Badge & Title */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold tracking-wide uppercase mb-3">
-            {tab === 'forgot' || tab === 'reset' ? (
+            {tab === 'forgot' ? (
               <KeyRound className="w-3.5 h-3.5 text-emerald-500" />
             ) : (
               <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
             )}
             <span>
-              {tab === 'forgot' || tab === 'reset'
+              {tab === 'forgot'
                 ? t('HMT Flash · Khôi phục tài khoản', 'HMT Flash · Account Recovery')
                 : 'HMT Flash · Learning Journey'}
             </span>
@@ -217,7 +191,6 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
             {tab === 'login' && t('Chào mừng trở lại! 👋', 'Welcome back! 👋')}
             {tab === 'register' && t('Khởi đầu hành trình! 🚀', 'Start your journey! 🚀')}
             {tab === 'forgot' && t('Quên mật khẩu?', 'Forgot Password?')}
-            {tab === 'reset' && t('Đặt mật khẩu mới', 'Set New Password')}
           </h2>
 
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-xs mx-auto leading-relaxed">
@@ -233,13 +206,8 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
               )}
             {tab === 'forgot' &&
               t(
-                'Nhập địa chỉ email đã đăng ký để nhận liên kết đặt lại mật khẩu qua hộp thư.',
-                'Enter your registered email address to receive a password reset link.'
-              )}
-            {tab === 'reset' &&
-              t(
-                'Nhập mật khẩu mới cho tài khoản của bạn (tối thiểu 6 ký tự).',
-                'Enter a new password for your account (at least 6 characters).'
+                'Nhập địa chỉ email đã đăng ký để gửi yêu cầu đặt lại mật khẩu đến Quản trị viên.',
+                'Enter your registered email address to send a password reset request to the Administrator.'
               )}
           </p>
         </div>
@@ -310,32 +278,30 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
             </div>
           )}
 
-          {tab !== 'reset' && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('Địa chỉ Email', 'Email Address')}
-              </label>
-              <div className="relative group">
-                <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-emerald-500 transition-colors">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition-all font-medium"
-                />
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              {t('Địa chỉ Email', 'Email Address')}
+            </label>
+            <div className="relative group">
+              <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-emerald-500 transition-colors">
+                <Mail className="w-4 h-4" />
               </div>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full pl-10 pr-4 py-3 bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition-all font-medium"
+              />
             </div>
-          )}
+          </div>
 
           {tab !== 'forgot' && (
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {tab === 'reset' ? t('Mật khẩu mới', 'New Password') : t('Mật khẩu', 'Password')}
+                  {t('Mật khẩu', 'Password')}
                 </label>
                 {tab === 'login' && (
                   <button
@@ -372,46 +338,6 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
             </div>
           )}
 
-          {tab === 'reset' && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('Xác nhận mật khẩu mới', 'Confirm New Password')}
-              </label>
-              <div className="relative group">
-                <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-emerald-500 transition-colors">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder={t('Nhập lại mật khẩu mới', 'Re-enter new password')}
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition-all font-medium"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Demo / Internal Email Info Notice on Forgot Password */}
-          {tab === 'forgot' && (
-            <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2.5 leading-relaxed">
-              <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold mb-0.5">
-                  {t('Dùng tài khoản nội bộ / email ảo?', 'Using a demo or internal email?')}
-                </p>
-                <p className="opacity-90">
-                  {t(
-                    'Nếu tài khoản của bạn không truy cập được hộp thư Gmail thật, vui lòng liên hệ Quản trị viên (Admin) để được cấp lại mật khẩu mới trực tiếp trong Bảng Quản Trị.',
-                    'If your account cannot access a real Gmail inbox, please contact an Administrator to reset your password directly from the Admin Dashboard.'
-                  )}
-                </p>
-              </div>
-            </div>
-          )}
-
           {/* Action Button */}
           <button
             type="submit"
@@ -433,19 +359,14 @@ export function AuthModal({ isOpen, onClose, defaultTab = 'login' }: AuthModalPr
                 <span>{t('Tạo tài khoản & Lưu tiến độ', 'Sign Up & Save Progress')}</span>
                 <Sparkles className="w-4 h-4" />
               </>
-            ) : tab === 'forgot' ? (
+            ) : (
               <>
-                <Mail className="w-4 h-4" />
+                <Send className="w-4 h-4" />
                 <span>
                   {resendCooldown > 0
                     ? t(`Gửi lại sau ${resendCooldown}s`, `Resend in ${resendCooldown}s`)
-                    : t('Gửi liên kết đặt lại mật khẩu', 'Send Password Reset Link')}
+                    : t('Gửi yêu cầu đặt lại mật khẩu', 'Send Reset Request')}
                 </span>
-              </>
-            ) : (
-              <>
-                <KeyRound className="w-4 h-4" />
-                <span>{t('Lưu mật khẩu mới', 'Save New Password')}</span>
               </>
             )}
           </button>

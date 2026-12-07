@@ -182,6 +182,16 @@ export interface UserProfile {
   attemptCount?: number;
 }
 
+export interface PasswordResetRequest {
+  id: string;
+  userId?: string | null;
+  email: string;
+  displayName?: string;
+  status: 'pending' | 'resolved' | 'dismissed';
+  createdAt: string;
+  resolvedAt?: string | null;
+}
+
 export interface LearningState {
   totalXp: number;
   treeStage: number;

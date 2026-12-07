@@ -1,7 +1,15 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { LearningState, QuizAttempt, VocabWord, BookmarkedWord, UserPreferences, UserProfile } from './types';
+import {
+  LearningState,
+  QuizAttempt,
+  VocabWord,
+  BookmarkedWord,
+  UserPreferences,
+  UserProfile,
+  PasswordResetRequest,
+} from './types';
 import { supabase } from './supabase';
 
 export const MOCK_ADMIN_USERS: UserProfile[] = [
@@ -303,8 +311,6 @@ interface LearningContextType {
   userProfile: UserProfile | null;
   isAdmin: boolean;
   isLoading: boolean;
-  isPasswordRecovery: boolean;
-  clearPasswordRecovery: () => void;
   addXp: (amount: number) => void;
   recordQuizAttempt: (attempt: Omit<QuizAttempt, 'id' | 'completedAt'>) => void;
   toggleBookmark: (word: VocabWord, deckId?: string) => boolean;
@@ -325,6 +331,9 @@ interface LearningContextType {
     userId: string,
     newPassword: string
   ) => Promise<{ success: boolean; error?: string }>;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+  fetchPasswordResetRequests: () => Promise<PasswordResetRequest[]>;
+  dismissPasswordResetRequest: (requestId: string) => Promise<boolean>;
 }
 
 const LearningContext = createContext<LearningContextType | undefined>(undefined);
@@ -336,7 +345,6 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const userRef = useRef<any | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const isAdmin = useMemo(() => {
@@ -558,13 +566,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
         if (!mounted) return;
-        if (event === 'PASSWORD_RECOVERY') {
-          setIsPasswordRecovery(true);
-          if (session?.user) {
-            await refreshUser(session.user);
-          }
-          setIsLoading(false);
-        } else if (event === 'SIGNED_OUT' || !session?.user) {
+        if (event === 'SIGNED_OUT' || !session?.user) {
           if (syncTimeoutRef.current) {
             clearTimeout(syncTimeoutRef.current);
             syncTimeoutRef.current = null;
@@ -589,13 +591,6 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false);
     }
   }, [refreshUser]);
-
-  const clearPasswordRecovery = useCallback(() => {
-    setIsPasswordRecovery(false);
-    if (typeof window !== 'undefined' && window.location.hash.includes('type=recovery')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  }, []);
 
   // Sign out: cleanly flushes pending cloud saves, resets state, and disconnects user
   const signOut = useCallback(async () => {
@@ -1116,6 +1111,15 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (data?.success) {
+          if (typeof window !== 'undefined') {
+            try {
+              const localReqs: PasswordResetRequest[] = JSON.parse(
+                localStorage.getItem('forumflash_password_reset_requests') || '[]'
+              );
+              const updated = localReqs.filter((r) => r.userId !== userId);
+              localStorage.setItem('forumflash_password_reset_requests', JSON.stringify(updated));
+            } catch {}
+          }
           return { success: true };
         }
 
@@ -1138,6 +1142,151 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const requestPasswordReset = useCallback(
+    async (rawEmail: string): Promise<{ success: boolean; error?: string }> => {
+      const lang = stateRef.current.preferences.language;
+      const cleanEmail = rawEmail.trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return {
+          success: false,
+          error:
+            lang === 'en'
+              ? 'Please enter a valid email address.'
+              : 'Vui lòng nhập địa chỉ email hợp lệ.',
+        };
+      }
+
+      if (supabase) {
+        try {
+          const { data, error } = await supabase.rpc('submit_password_reset_request', {
+            request_email: cleanEmail,
+          });
+          if (error) {
+            const msg = error.message || '';
+            if (msg.toLowerCase().includes('could not find the function') || error.code === 'PGRST202') {
+              return {
+                success: false,
+                error:
+                  lang === 'en'
+                    ? 'Password reset request table/RPC is not installed on Supabase yet. Please run the SQL from supabase/schema.sql.'
+                    : 'Chưa cài bảng/hàm submit_password_reset_request trên Supabase. Vui lòng chạy đoạn SQL trong supabase/schema.sql.',
+              };
+            }
+            return { success: false, error: msg };
+          }
+          if (data?.success) {
+            return { success: true };
+          }
+        } catch (e: any) {
+          return {
+            success: false,
+            error:
+              e?.message ||
+              (lang === 'en'
+                ? 'Could not submit password reset request.'
+                : 'Không thể gửi yêu cầu đặt lại mật khẩu.'),
+          };
+        }
+      }
+
+      // Offline / Local Demo Fallback
+      if (typeof window !== 'undefined') {
+        try {
+          const existing: PasswordResetRequest[] = JSON.parse(
+            localStorage.getItem('forumflash_password_reset_requests') || '[]'
+          );
+          const mockUsers: UserProfile[] = JSON.parse(
+            localStorage.getItem('forumflash_mock_admin_users') || JSON.stringify(MOCK_ADMIN_USERS)
+          );
+          const matchedUser = mockUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+          const filtered = existing.filter(
+            (r) => !(r.email.toLowerCase() === cleanEmail && r.status === 'pending')
+          );
+          const nextReq: PasswordResetRequest = {
+            id: 'pwr_' + Date.now(),
+            userId: matchedUser?.id || null,
+            email: cleanEmail,
+            displayName: matchedUser?.displayName,
+            status: 'pending',
+            createdAt: new Date().toISOString(),
+          };
+          localStorage.setItem(
+            'forumflash_password_reset_requests',
+            JSON.stringify([nextReq, ...filtered])
+          );
+          return { success: true };
+        } catch {}
+      }
+
+      return { success: true };
+    },
+    []
+  );
+
+  const fetchPasswordResetRequests = useCallback(async (): Promise<PasswordResetRequest[]> => {
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('password_reset_requests')
+          .select('id, user_id, email, status, created_at, resolved_at')
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false });
+
+        if (!error && data) {
+          return data.map((row: any) => ({
+            id: row.id,
+            userId: row.user_id,
+            email: row.email,
+            status: row.status,
+            createdAt: row.created_at,
+            resolvedAt: row.resolved_at,
+          }));
+        }
+      } catch (e) {
+        console.warn('Supabase fetchPasswordResetRequests error:', e);
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const existing: PasswordResetRequest[] = JSON.parse(
+          localStorage.getItem('forumflash_password_reset_requests') || '[]'
+        );
+        return existing.filter((r) => r.status === 'pending');
+      } catch {}
+    }
+
+    return [];
+  }, []);
+
+  const dismissPasswordResetRequest = useCallback(async (requestId: string): Promise<boolean> => {
+    let success = false;
+    if (supabase) {
+      try {
+        const { error } = await supabase
+          .from('password_reset_requests')
+          .update({ status: 'dismissed', resolved_at: new Date().toISOString() })
+          .eq('id', requestId);
+        if (!error) success = true;
+      } catch (e) {
+        console.warn('Supabase dismissPasswordResetRequest error:', e);
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const existing: PasswordResetRequest[] = JSON.parse(
+          localStorage.getItem('forumflash_password_reset_requests') || '[]'
+        );
+        const updated = existing.filter((r) => r.id !== requestId);
+        localStorage.setItem('forumflash_password_reset_requests', JSON.stringify(updated));
+        if (!supabase) success = true;
+      } catch {}
+    }
+
+    return success;
+  }, []);
+
   return (
     <LearningContext.Provider
       value={{
@@ -1146,8 +1295,6 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         userProfile,
         isAdmin,
         isLoading,
-        isPasswordRecovery,
-        clearPasswordRecovery,
         addXp,
         recordQuizAttempt,
         toggleBookmark,
@@ -1165,6 +1312,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         updateUserRole,
         deleteUserAccount,
         adminResetUserPassword,
+        requestPasswordReset,
+        fetchPasswordResetRequests,
+        dismissPasswordResetRequest,
       }}
     >
       {children}

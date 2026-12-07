@@ -271,7 +271,70 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- 10b. RPC Function: Admin Reset User Password (Admin-only, for managed/demo accounts)
+-- 10b. Table & RPCs: Password Reset Requests (User submits email -> Admin resets in Dashboard)
+CREATE TABLE IF NOT EXISTS public.password_reset_requests (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'resolved', 'dismissed')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.password_reset_requests ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "password_reset_requests_admin_policy" ON public.password_reset_requests;
+CREATE POLICY "password_reset_requests_admin_policy"
+  ON public.password_reset_requests FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+    OR LOWER(COALESCE(auth.jwt()->>'email', '')) = 'admin@gmail.com'
+  );
+
+-- Public-safe RPC allowing guests/users to submit a reset request without exposing profiles
+CREATE OR REPLACE FUNCTION public.submit_password_reset_request(request_email TEXT)
+RETURNS JSON AS $$
+DECLARE
+  v_clean_email TEXT := LOWER(TRIM(COALESCE(request_email, '')));
+  v_user_id UUID;
+  v_existing_id UUID;
+BEGIN
+  IF v_clean_email = '' OR POSITION('@' IN v_clean_email) = 0 THEN
+    RAISE EXCEPTION 'Địa chỉ email không hợp lệ';
+  END IF;
+
+  SELECT id INTO v_user_id
+  FROM public.profiles
+  WHERE LOWER(email) = v_clean_email
+  LIMIT 1;
+
+  SELECT id INTO v_existing_id
+  FROM public.password_reset_requests
+  WHERE LOWER(email) = v_clean_email AND status = 'pending'
+  LIMIT 1;
+
+  IF v_existing_id IS NOT NULL THEN
+    UPDATE public.password_reset_requests
+    SET user_id = COALESCE(user_id, v_user_id),
+        created_at = NOW()
+    WHERE id = v_existing_id;
+  ELSE
+    INSERT INTO public.password_reset_requests (user_id, email, status)
+    VALUES (v_user_id, v_clean_email, 'pending');
+  END IF;
+
+  RETURN json_build_object('success', TRUE);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions;
+
+REVOKE ALL ON FUNCTION public.submit_password_reset_request(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_password_reset_request(TEXT) TO anon, authenticated;
+
+-- 10c. RPC Function: Admin Reset User Password (Admin-only, auto-resolves pending requests)
 CREATE OR REPLACE FUNCTION public.admin_reset_user_password(
   target_user_id UUID,
   new_password TEXT
@@ -279,8 +342,8 @@ CREATE OR REPLACE FUNCTION public.admin_reset_user_password(
 RETURNS JSON AS $$
 DECLARE
   v_updated INT := 0;
+  v_email TEXT;
 BEGIN
-  -- Strictly enforce Admin privilege (self-contained check without external helper dependency)
   IF NOT (
     EXISTS (
       SELECT 1 FROM public.profiles
@@ -298,12 +361,20 @@ BEGIN
   UPDATE auth.users
   SET encrypted_password = crypt(new_password, gen_salt('bf')),
       updated_at = NOW()
-  WHERE id = target_user_id;
+  WHERE id = target_user_id
+  RETURNING email INTO v_email;
 
   GET DIAGNOSTICS v_updated = ROW_COUNT;
   IF v_updated = 0 THEN
     RAISE EXCEPTION 'Không tìm thấy tài khoản người dùng tương ứng';
   END IF;
+
+  -- Mark any pending reset requests for this user/email as resolved
+  UPDATE public.password_reset_requests
+  SET status = 'resolved',
+      resolved_at = NOW()
+  WHERE status = 'pending'
+    AND (user_id = target_user_id OR LOWER(email) = LOWER(COALESCE(v_email, '')));
 
   RETURN json_build_object('success', TRUE);
 END;

@@ -17,8 +17,6 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
     user,
     userProfile,
     isAdmin,
-    isPasswordRecovery,
-    clearPasswordRecovery,
     updatePreferences,
     signOut,
     resetAccountProgress,
@@ -29,14 +27,6 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const { textSize, theme, language } = state.preferences;
-
-  // Auto-open password reset modal when returning from a Supabase recovery link
-  useEffect(() => {
-    if (isPasswordRecovery) {
-      setAuthDefaultTab('reset');
-      setAuthModalOpen(true);
-    }
-  }, [isPasswordRecovery]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -388,12 +378,7 @@ export function Header({ currentView, onNavigate }: HeaderProps) {
       {/* Auth Modal */}
       <AuthModal
         isOpen={authModalOpen}
-        onClose={() => {
-          setAuthModalOpen(false);
-          if (isPasswordRecovery) {
-            clearPasswordRecovery();
-          }
-        }}
+        onClose={() => setAuthModalOpen(false)}
         defaultTab={authDefaultTab}
       />
     </>
