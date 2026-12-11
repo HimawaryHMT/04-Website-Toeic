@@ -184,13 +184,12 @@ export function computeDailyAndStreak(rawState: Partial<LearningState>): Learnin
   };
 }
 
-export function loadLocalState(userId?: string | null): LearningState {
+/**
+ * Read raw persisted state from localStorage without mutating lastActiveDate or streak.
+ */
+function readRawLocalState(userId?: string | null): Partial<LearningState> | null {
   if (typeof window === 'undefined') {
-    return {
-      ...DEFAULT_STATE,
-      lastActiveDate: getLocalTodayDateString(),
-      dailyDate: getLocalTodayDateString(),
-    };
+    return null;
   }
 
   const key = getStorageKey(userId);
@@ -198,10 +197,21 @@ export function loadLocalState(userId?: string | null): LearningState {
     const saved = localStorage.getItem(key);
     if (saved) {
       const parsed = JSON.parse(saved);
-      return computeDailyAndStreak(parsed);
+      if (parsed && typeof parsed === 'object') {
+        return parsed as Partial<LearningState>;
+      }
     }
   } catch (e) {
     console.warn(`Failed to load local progress for ${key}:`, e);
+  }
+
+  return null;
+}
+
+export function loadLocalState(userId?: string | null): LearningState {
+  const raw = readRawLocalState(userId);
+  if (raw) {
+    return computeDailyAndStreak(raw);
   }
 
   const today = getLocalTodayDateString();
@@ -282,15 +292,50 @@ export function mergeUserStates(
     .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
     .slice(0, 100);
 
+  // 5. Pick the most recent lastActiveDate (local vs remote) before computing streak
+  const localLastActive = (local.lastActiveDate || local.dailyDate || '').slice(0, 10);
+  const remoteLastActive = (remote.lastActiveDate || remote.dailyDate || '').slice(0, 10);
+
+  let mergedStreak = 1;
+  let mergedLastActiveDate = today;
+
+  if (localLastActive && remoteLastActive) {
+    if (localLastActive > remoteLastActive) {
+      mergedStreak = Math.max(1, local.streak || 1);
+      mergedLastActiveDate = localLastActive;
+    } else if (remoteLastActive > localLastActive) {
+      mergedStreak = Math.max(1, remote.streak || 1);
+      mergedLastActiveDate = remoteLastActive;
+    } else {
+      mergedStreak = Math.max(local.streak || 1, remote.streak || 1);
+      mergedLastActiveDate = localLastActive;
+    }
+  } else if (remoteLastActive) {
+    mergedStreak = Math.max(1, remote.streak || 1);
+    mergedLastActiveDate = remoteLastActive;
+  } else if (localLastActive) {
+    mergedStreak = Math.max(1, local.streak || 1);
+    mergedLastActiveDate = localLastActive;
+  }
+
   const rawMerged: Partial<LearningState> = {
     totalXp: Math.max(local.totalXp || 0, remote.totalXp || 0),
     treeStage: Math.max(local.treeStage || 1, remote.treeStage || 1),
-    streak: Math.max(local.streak || 1, remote.streak || 1),
-    lastActiveDate: local.lastActiveDate || remote.lastActiveDate || today,
+    streak: mergedStreak,
+    lastActiveDate: mergedLastActiveDate,
     dailyDate: today,
-    dailyXp: (local.dailyDate === today ? local.dailyXp : 0) || (remote.dailyDate === today ? remote.dailyXp : 0) || 0,
-    dailyLevels: (local.dailyDate === today ? local.dailyLevels : 0) || (remote.dailyDate === today ? remote.dailyLevels : 0) || 0,
-    dailyCorrect: (local.dailyDate === today ? local.dailyCorrect : 0) || (remote.dailyDate === today ? remote.dailyCorrect : 0) || 0,
+    dailyXp: Math.max(
+      (local.dailyDate === today ? local.dailyXp : 0) || 0,
+      (remote.dailyDate === today ? remote.dailyXp : 0) || 0
+    ),
+    dailyLevels: Math.max(
+      (local.dailyDate === today ? local.dailyLevels : 0) || 0,
+      (remote.dailyDate === today ? remote.dailyLevels : 0) || 0
+    ),
+    dailyCorrect: Math.max(
+      (local.dailyDate === today ? local.dailyCorrect : 0) || 0,
+      (remote.dailyDate === today ? remote.dailyCorrect : 0) || 0
+    ),
     completedLessons: mergedCompletedLessons,
     notebook: mergedNotebook,
     deckProgress: mergedDeckProgress,
@@ -512,8 +557,8 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
 
       setUserProfile(fetchedProfile);
 
-      // Authenticated user: load local cache for THIS user ID
-      const localUserState = loadLocalState(currentUser.id);
+      // Authenticated user: read raw local cache (without mutating lastActiveDate) before merging with cloud
+      const rawLocalState = readRawLocalState(currentUser.id);
 
       try {
         if (supabase) {
@@ -529,7 +574,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
               : {};
 
           // Intelligently merge THIS user's local cache with THIS user's cloud state
-          const targetState = mergeUserStates(localUserState, remoteState);
+          const targetState = mergeUserStates(rawLocalState || {}, remoteState);
 
           stateRef.current = targetState;
           setState(targetState);
@@ -542,11 +587,17 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
           // Ensure cloud is immediately in sync with onConflict: 'user_id'
           await syncToCloud(currentUser.id, targetState);
         } else {
+          const localUserState = rawLocalState
+            ? computeDailyAndStreak(rawLocalState)
+            : loadLocalState(currentUser.id);
           stateRef.current = localUserState;
           setState(localUserState);
         }
       } catch (e) {
         console.warn('Supabase auth/sync error:', e);
+        const localUserState = rawLocalState
+          ? computeDailyAndStreak(rawLocalState)
+          : loadLocalState(currentUser.id);
         stateRef.current = localUserState;
         setState(localUserState);
       }
